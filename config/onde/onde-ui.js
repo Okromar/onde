@@ -809,6 +809,15 @@
   };
 
   try {
+    // S'assurer que la barre latérale d'onglets verticaux est bien dépliée
+    try {
+      if (win.SidebarController && win.SidebarController.updateUIState) {
+        win.SidebarController.updateUIState({ launcherExpanded: true });
+      }
+      const sbEl = doc.getElementById("sidebar-main");
+      if (sbEl) sbEl.setAttribute("expanded", "true");
+    } catch {}
+
     mountZenSidebar();
     setupCompactHoverTrigger();
     setupPalette();
@@ -816,6 +825,27 @@
     applyWorkspaceFilter(false);
     if (win.OndeCustomizer) win.OndeCustomizer.applyConfig();
     bindEvents();
+
+    const hasSidebar = !!doc.getElementById("onde-sidebar-top");
+    const hasUrlbar = !!doc.querySelector("#onde-sidebar-urlbar #urlbar-container, #onde-top-urlbar #urlbar-container");
+    if (hasSidebar && hasUrlbar) {
+      root.setAttribute("onde-ui-ready", "true");
+    }
+
+    // Journal de vérification pour le test automatique CI
+    try {
+      const env = Cc["@mozilla.org/process/environment;1"].getService(Ci.nsIEnvironment);
+      const uiLog = env.get("ONDE_UI_LOG");
+      if (uiLog) {
+        const lf = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
+        lf.initWithPath(uiLog);
+        const st = Cc["@mozilla.org/network/file-output-stream;1"].createInstance(Ci.nsIFileOutputStream);
+        st.init(lf, 0x02 | 0x08 | 0x20, 0o644, 0);
+        const line = `UI_OK:sidebar=${hasSidebar},urlbar=${hasUrlbar},graph=${!!win.OndeHistoryGraph},customizer=${!!win.OndeCustomizer}\n`;
+        st.write(line, line.length);
+        st.close();
+      }
+    } catch {}
   } catch (e) {
     console.error("[Onde] Erreur d'initialisation UI:", e);
   }

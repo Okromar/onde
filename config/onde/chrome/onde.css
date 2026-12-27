@@ -29,6 +29,8 @@
   --onde-radius-sm: 8px;
 
   /* Neutraliser les couleurs/dégradés par défaut de Firefox */
+  --lwt-header-image: none !important;
+  --lwt-additional-images: none !important;
   --lwt-accent-color: var(--onde-bg) !important;
   --lwt-accent-color-inactive: var(--onde-bg) !important;
   --toolbox-bgcolor: var(--onde-bg) !important;
@@ -55,6 +57,8 @@
   --onde-text-muted: #475569;
   --onde-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
 
+  --lwt-header-image: none !important;
+  --lwt-additional-images: none !important;
   --lwt-accent-color: var(--onde-bg) !important;
   --lwt-accent-color-inactive: var(--onde-bg) !important;
   --toolbox-bgcolor: var(--onde-bg) !important;
@@ -86,7 +90,7 @@
   transition: background-color 200ms ease, color 160ms ease;
 }
 
-/* --- 2. Barre supérieure ultra-fine (uniquement zone de glisser + boutons fenêtre Windows) --- */
+/* --- 2. Barre supérieure ultra-fine (activée uniquement quand onde-ui.js a déplacé la barre d'adresse) --- */
 #PersonalToolbar,
 #firefox-view-button,
 #fxa-toolbar-menu-button,
@@ -101,14 +105,14 @@
   display: none !important;
 }
 
-#navigator-toolbox {
+#main-window[onde-ui-ready="true"] #navigator-toolbox {
   min-height: 28px !important;
   max-height: 28px !important;
   padding: 0 !important;
   overflow: visible !important;
 }
 
-#nav-bar {
+#main-window[onde-ui-ready="true"] #nav-bar {
   min-height: 28px !important;
   max-height: 28px !important;
   padding: 0 4px !important;
@@ -117,7 +121,7 @@
   justify-content: flex-end !important;
 }
 
-#nav-bar-customization-target {
+#main-window[onde-ui-ready="true"] #nav-bar-customization-target {
   display: none !important;
 }
 
