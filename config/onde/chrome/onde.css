@@ -627,3 +627,421 @@
   color: var(--onde-text-muted) !important;
   flex-shrink: 0 !important;
 }
+
+/* ==========================================================================
+ * Onde v0.4.0 — Personnalisation dynamique, Graphe Obsidian & Panneau Style
+ * ========================================================================== */
+
+:root {
+  --onde-accent2: #6366f1;
+  --onde-sidebar-width: 248px;
+  --onde-sidebar-alpha: 100%;
+  --onde-margin: 8px;
+  --onde-tab-height: 34px;
+  --onde-font-family: "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --onde-font-size: 13px;
+}
+
+#main-window {
+  font-family: var(--onde-font-family) !important;
+  font-size: var(--onde-font-size) !important;
+}
+
+#sidebar-main {
+  width: var(--onde-sidebar-width) !important;
+  background-color: color-mix(in srgb, var(--onde-bg) var(--onde-sidebar-alpha), transparent) !important;
+}
+
+#tabbrowser-tabbox {
+  padding: 2px var(--onde-margin) var(--onde-margin) 0 !important;
+}
+
+#main-window[onde-compact="true"] #tabbrowser-tabbox {
+  padding: 2px var(--onde-margin) var(--onde-margin) var(--onde-margin) !important;
+}
+
+#vertical-tabs .tabbrowser-tab,
+#vertical-tabs .tab-stack {
+  min-height: var(--onde-tab-height) !important;
+}
+
+/* Dégradé optionnel par espace */
+#main-window[onde-gradient="true"],
+#main-window[onde-gradient="true"] #navigator-toolbox,
+#main-window[onde-gradient="true"] #browser,
+#main-window[onde-gradient="true"] #tabbrowser-tabbox,
+#main-window[onde-gradient="true"] #sidebar-main {
+  background-image: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--onde-accent) 14%, var(--onde-bg-base)),
+    color-mix(in srgb, var(--onde-accent2) 14%, var(--onde-bg-base))
+  ) !important;
+}
+
+/* Position de la barre latérale à droite */
+#main-window[onde-sidebar-pos="right"] #browser {
+  flex-direction: row-reverse !important;
+}
+
+#main-window[onde-sidebar-pos="right"] #tabbrowser-tabbox {
+  padding: 2px 0 var(--onde-margin) var(--onde-margin) !important;
+}
+
+#main-window[onde-sidebar-pos="right"][onde-compact="true"] #onde-compact-trigger {
+  left: auto !important;
+  right: 0 !important;
+}
+
+#main-window[onde-sidebar-pos="right"][onde-compact="true"] #sidebar-main {
+  left: auto !important;
+  right: 8px !important;
+  transform: translateX(280px) !important;
+}
+
+#main-window[onde-sidebar-pos="right"][onde-compact="true"][onde-sidebar-peek="true"] #sidebar-main,
+#main-window[onde-sidebar-pos="right"][onde-compact="true"] #sidebar-main:hover,
+#main-window[onde-sidebar-pos="right"][onde-compact="true"] #sidebar-main:focus-within {
+  transform: translateX(0) !important;
+}
+
+/* Barre d'adresse en haut ou flottante au centre */
+#onde-top-urlbar {
+  display: none !important;
+}
+
+#main-window[onde-urlbar-pos="top"] #navigator-toolbox,
+#main-window[onde-urlbar-pos="top"] #nav-bar {
+  min-height: 44px !important;
+  max-height: 44px !important;
+}
+
+#main-window[onde-urlbar-pos="top"] #onde-top-urlbar {
+  display: flex !important;
+  flex: 1 1 auto !important;
+  justify-content: center !important;
+  padding: 4px 12px !important;
+}
+
+#main-window[onde-urlbar-pos="top"] #onde-top-urlbar #urlbar-container {
+  max-width: 680px !important;
+  width: 100% !important;
+}
+
+#main-window[onde-urlbar-pos="floating"] #onde-top-urlbar {
+  display: flex !important;
+  position: fixed !important;
+  top: 10px !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  width: min(560px, 60vw) !important;
+  z-index: 9992 !important;
+}
+
+#main-window[onde-urlbar-pos="floating"] #onde-top-urlbar #urlbar-container {
+  width: 100% !important;
+}
+
+/* Couper les animations */
+#main-window[onde-no-anim="true"] *,
+#main-window[onde-no-anim="true"] {
+  transition: none !important;
+  animation: none !important;
+}
+
+/* --- Contrôles communs (chips, selects, sliders) --- */
+.onde-chip-btn {
+  appearance: none !important;
+  padding: 5px 10px !important;
+  border-radius: 8px !important;
+  border: 1px solid var(--onde-border) !important;
+  background: var(--onde-surface) !important;
+  color: var(--onde-text) !important;
+  font-size: 12px !important;
+  cursor: pointer !important;
+}
+
+.onde-chip-btn:hover {
+  background: var(--onde-surface-hover) !important;
+}
+
+.onde-chip-btn[data-active="true"] {
+  background: color-mix(in srgb, var(--onde-accent) 22%, transparent) !important;
+  border-color: color-mix(in srgb, var(--onde-accent) 55%, transparent) !important;
+  color: var(--onde-accent) !important;
+}
+
+.onde-select,
+.onde-text-input {
+  padding: 5px 8px !important;
+  border-radius: 7px !important;
+  border: 1px solid var(--onde-border-strong) !important;
+  background-color: var(--onde-surface) !important;
+  color: var(--onde-text) !important;
+  font-size: 12px !important;
+}
+
+.onde-slider {
+  width: 110px !important;
+  accent-color: var(--onde-accent) !important;
+}
+
+.onde-color-picker {
+  width: 34px !important;
+  height: 26px !important;
+  border: 1px solid var(--onde-border-strong) !important;
+  border-radius: 6px !important;
+  background: transparent !important;
+  cursor: pointer !important;
+}
+
+.onde-checkbox {
+  width: 16px !important;
+  height: 16px !important;
+  accent-color: var(--onde-accent) !important;
+  cursor: pointer !important;
+}
+
+/* --- Graphe & Arbre d'historique Obsidian --- */
+#onde-graph-backdrop {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 100010 !important;
+  background: rgba(0, 0, 0, 0.56) !important;
+  display: none !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 24px !important;
+}
+
+#onde-graph-backdrop[data-open="true"] {
+  display: flex !important;
+}
+
+#onde-graph-panel {
+  width: min(1040px, 92vw) !important;
+  height: min(680px, 86vh) !important;
+  border-radius: 16px !important;
+  background-color: var(--onde-bg-base) !important;
+  border: 1px solid var(--onde-border-strong) !important;
+  box-shadow: var(--onde-shadow) !important;
+  color: var(--onde-text) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+}
+
+#onde-graph-header {
+  display: flex !important;
+  align-items: center !important;
+  gap: 12px !important;
+  padding: 12px 16px !important;
+  border-bottom: 1px solid var(--onde-border) !important;
+}
+
+#onde-graph-search {
+  flex: 1 1 auto !important;
+  padding: 7px 12px !important;
+  border-radius: 9px !important;
+  border: 1px solid var(--onde-border) !important;
+  background: var(--onde-surface) !important;
+  color: var(--onde-text) !important;
+  font-size: 13px !important;
+  outline: none !important;
+}
+
+#onde-graph-body {
+  flex: 1 1 auto !important;
+  position: relative !important;
+  overflow: hidden !important;
+}
+
+#onde-graph-canvas {
+  width: 100% !important;
+  height: 100% !important;
+  display: block !important;
+  cursor: grab !important;
+}
+
+#onde-graph-tree {
+  width: 100% !important;
+  height: 100% !important;
+  overflow-y: auto !important;
+  padding: 12px 16px !important;
+  box-sizing: border-box !important;
+}
+
+.onde-tree-group {
+  margin-bottom: 10px !important;
+  border-radius: 10px !important;
+  background: var(--onde-surface) !important;
+  padding: 6px 10px !important;
+}
+
+.onde-tree-domain {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  font-weight: 600 !important;
+  font-size: 13px !important;
+  cursor: pointer !important;
+  padding: 4px 2px !important;
+}
+
+.onde-tree-dot {
+  width: 9px !important;
+  height: 9px !important;
+  border-radius: 999px !important;
+}
+
+.onde-tree-count {
+  margin-left: auto !important;
+  font-size: 11px !important;
+  color: var(--onde-text-muted) !important;
+}
+
+.onde-tree-items {
+  margin-left: 14px !important;
+  border-left: 1px solid var(--onde-border-strong) !important;
+  padding-left: 10px !important;
+  margin-top: 4px !important;
+}
+
+.onde-tree-item {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  padding: 5px 8px !important;
+  border-radius: 7px !important;
+  cursor: pointer !important;
+  font-size: 12px !important;
+}
+
+.onde-tree-item:hover {
+  background: var(--onde-surface-hover) !important;
+}
+
+.onde-tree-title {
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+
+.onde-tree-time {
+  font-size: 11px !important;
+  color: var(--onde-text-muted) !important;
+  flex-shrink: 0 !important;
+}
+
+#onde-graph-info {
+  padding: 8px 16px !important;
+  font-size: 11px !important;
+  color: var(--onde-text-muted) !important;
+  border-top: 1px solid var(--onde-border) !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+/* --- Panneau de personnalisation --- */
+#onde-cust-backdrop {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 100020 !important;
+  background: rgba(0, 0, 0, 0.36) !important;
+  display: none !important;
+  justify-content: flex-end !important;
+}
+
+#onde-cust-backdrop[data-open="true"] {
+  display: flex !important;
+}
+
+#onde-cust-drawer {
+  width: 360px !important;
+  max-width: 92vw !important;
+  height: 100% !important;
+  background-color: var(--onde-bg-base) !important;
+  border-left: 1px solid var(--onde-border-strong) !important;
+  box-shadow: var(--onde-shadow) !important;
+  color: var(--onde-text) !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+#onde-cust-header {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  padding: 14px 16px !important;
+  border-bottom: 1px solid var(--onde-border) !important;
+}
+
+#onde-cust-tabs {
+  display: flex !important;
+  gap: 6px !important;
+  padding: 10px 16px !important;
+  border-bottom: 1px solid var(--onde-border) !important;
+}
+
+#onde-cust-body {
+  flex: 1 1 auto !important;
+  overflow-y: auto !important;
+  padding: 14px 16px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+}
+
+.onde-cust-sec {
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.04em !important;
+  color: var(--onde-text-muted) !important;
+  margin-top: 6px !important;
+}
+
+.onde-cust-row {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  font-size: 13px !important;
+}
+
+.onde-cust-val {
+  font-size: 11px !important;
+  color: var(--onde-text-muted) !important;
+  min-width: 36px !important;
+  text-align: right !important;
+}
+
+.onde-preset-grid {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 6px !important;
+}
+
+.onde-preset-card {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  padding: 9px 10px !important;
+  border-radius: 10px !important;
+  border: 1px solid var(--onde-border) !important;
+  background: var(--onde-surface) !important;
+  color: var(--onde-text) !important;
+  cursor: pointer !important;
+}
+
+.onde-preset-card:hover {
+  background: var(--onde-surface-hover) !important;
+}
+
+.onde-preset-swatch {
+  width: 24px !important;
+  height: 24px !important;
+  border-radius: 999px !important;
+  flex-shrink: 0 !important;
+}

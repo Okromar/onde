@@ -1,9 +1,9 @@
-// Onde Browser v0.3.0 — Contrôleur d'interface Zen
-// - Déplace la barre d'adresse & navigation (← → ↻) + menu dans la barre latérale
-// - Bas-gauche épuré : espaces de travail colorés + Paramètres
-// - Mode compact (masque la barre latérale, revient au survol gauche)
-// - Écran partagé entre deux onglets (Ctrl+Alt+S)
-// - Thèmes clair / sombre
+// Onde Browser v0.4.0 — Contrôleur d'interface Zen
+// - Barre d'adresse & navigation (← → ↻) dans la barre latérale (ou en haut / flottante)
+// - Bas-gauche épuré : espaces de travail colorés (avec emoji & dégradé) + Personnaliser + Paramètres
+// - Mode compact au survol (Ctrl+Alt+C), Écran partagé (Ctrl+Alt+S)
+// - Graphe / Arbre d'historique façon Obsidian (Ctrl+Shift+H)
+// - Panneau de personnalisation complet (Ctrl+Alt+P)
 // - Palette de commandes et onglets (Ctrl+K)
 
 (function initOndeUI(win) {
@@ -19,10 +19,10 @@
   const SVG_NS = "http://www.w3.org/2000/svg";
 
   const DEFAULT_WORKSPACES = [
-    { id: "principal", name: "Principal", color: "#38bdf8" },
-    { id: "travail", name: "Travail", color: "#8b5cf6" },
-    { id: "perso", name: "Perso", color: "#10b981" },
-    { id: "idees", name: "Idées", color: "#f59e0b" },
+    { id: "principal", name: "Principal", emoji: "", color: "#38bdf8", gradient: false, color2: "#6366f1" },
+    { id: "travail", name: "Travail", emoji: "", color: "#8b5cf6", gradient: false, color2: "#3b82f6" },
+    { id: "perso", name: "Perso", emoji: "", color: "#10b981", gradient: false, color2: "#0f766e" },
+    { id: "idees", name: "Idées", emoji: "", color: "#f59e0b", gradient: false, color2: "#ef4444" },
   ];
 
   const PALETTE_COLORS = [
@@ -71,37 +71,25 @@
   }
 
   // ========================================================================
-  // 1. Thèmes Clair / Sombre
+  // 1. Synchronisation icône Thème
   // ========================================================================
-  let currentTheme = getStrPref("onde.theme", "dark");
-
-  function applyTheme(theme) {
-    currentTheme = theme === "light" ? "light" : "dark";
-    root.setAttribute("onde-theme", currentTheme);
-    setStrPref("onde.theme", currentTheme);
-    try {
-      Services.prefs.setIntPref(
-        "layout.css.prefers-color-scheme.content-override",
-        currentTheme === "dark" ? 0 : 1
-      );
-    } catch {}
+  function syncThemeButton(resolvedTheme) {
     const btn = doc.getElementById("onde-theme-btn");
-    if (btn) {
-      btn.setAttribute("title", currentTheme === "dark" ? "Passer en thème clair" : "Passer en thème sombre");
-      btn.textContent = "";
-      btn.appendChild(
-        currentTheme === "dark"
-          ? svgIcon([
-              ["circle", { cx: "12", cy: "12", r: "4" }],
-              ["path", { d: "M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41" }],
-            ])
-          : svgIcon([["path", { d: "M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" }]])
-      );
-    }
+    if (!btn) return;
+    btn.setAttribute("title", resolvedTheme === "dark" ? "Passer en thème clair" : "Passer en thème sombre");
+    btn.textContent = "";
+    btn.appendChild(
+      resolvedTheme === "dark"
+        ? svgIcon([
+            ["circle", { cx: "12", cy: "12", r: "4" }],
+            ["path", { d: "M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41" }],
+          ])
+        : svgIcon([["path", { d: "M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" }]])
+    );
   }
 
   // ========================================================================
-  // 2. Mode Compact (barre latérale masquée, revient au survol gauche)
+  // 2. Mode Compact (barre latérale masquée, revient au survol du bord)
   // ========================================================================
   let compactMode = getBoolPref("onde.compactMode", false);
   let peekTimer = null;
@@ -233,7 +221,7 @@
   }
 
   // ========================================================================
-  // 4. Espaces de travail colorés (Workspaces)
+  // 4. Espaces de travail colorés (avec emoji & dégradé par espace)
   // ========================================================================
   function loadWorkspaces() {
     try {
@@ -243,7 +231,7 @@
         if (Array.isArray(parsed) && parsed.length > 0) return parsed;
       }
     } catch {}
-    return DEFAULT_WORKSPACES.slice();
+    return DEFAULT_WORKSPACES.map((w) => Object.assign({}, w));
   }
 
   function saveWorkspaces(list) {
@@ -260,13 +248,18 @@
     return workspaces.find((w) => w.id === activeWorkspaceId) || workspaces[0];
   }
 
+  function applyWorkspaceTheme(ws) {
+    root.style.setProperty("--onde-accent", ws.color || "#38bdf8");
+    root.style.setProperty("--onde-accent2", ws.color2 || "#6366f1");
+    root.setAttribute("onde-gradient", ws.gradient ? "true" : "false");
+    const headerName = doc.getElementById("onde-ws-header-name");
+    if (headerName) headerName.textContent = (ws.emoji ? ws.emoji + " " : "") + ws.name;
+  }
+
   function applyWorkspaceFilter(ensureTab = true) {
     if (!win.gBrowser) return;
     const ws = getActiveWorkspace();
-    root.style.setProperty("--onde-accent", ws.color);
-
-    const headerName = doc.getElementById("onde-ws-header-name");
-    if (headerName) headerName.textContent = ws.name;
+    applyWorkspaceTheme(ws);
 
     const allTabs = Array.from(win.gBrowser.tabs);
     const wsTabs = [];
@@ -305,6 +298,14 @@
     applyWorkspaceFilter(true);
   }
 
+  function updateActiveWorkspace(patch) {
+    const ws = getActiveWorkspace();
+    Object.assign(ws, patch);
+    saveWorkspaces(workspaces);
+    applyWorkspaceTheme(ws);
+    renderWorkspaceDock();
+  }
+
   function renderWorkspaceDock() {
     const dock = doc.getElementById("onde-ws-dock");
     if (!dock) return;
@@ -313,12 +314,18 @@
     for (const ws of workspaces) {
       const pill = el("button", {
         class: "onde-ws-pill",
-        title: `${ws.name} (clic droit pour supprimer)`,
+        title: `${ws.emoji ? ws.emoji + " " : ""}${ws.name} (clic droit pour supprimer)`,
         "data-active": ws.id === activeWorkspaceId ? "true" : "false",
       });
-      const dot = el("span", { class: "onde-ws-dot" });
-      dot.style.backgroundColor = ws.color;
-      pill.appendChild(dot);
+      if (ws.emoji) {
+        pill.appendChild(el("span", { textContent: ws.emoji, style: "font-size:12px;line-height:1;" }));
+      } else {
+        const dot = el("span", { class: "onde-ws-dot" });
+        dot.style.background = ws.gradient && ws.color2
+          ? `linear-gradient(135deg, ${ws.color}, ${ws.color2})`
+          : ws.color;
+        pill.appendChild(dot);
+      }
 
       pill.addEventListener("click", () => switchWorkspace(ws.id));
       pill.addEventListener("contextmenu", (ev) => {
@@ -358,7 +365,12 @@
     const modal = el("div", { id: "onde-ws-modal" });
     modal.appendChild(el("div", { textContent: "Nouvel espace de travail", style: "font-weight:600;font-size:13px;" }));
 
-    const input = el("input", { id: "onde-ws-input", type: "text", placeholder: "Nom (ex: Études, Musique…)" });
+    const row = el("div", { style: "display:flex;gap:6px;" });
+    const emojiInput = el("input", { id: "onde-ws-emoji", type: "text", placeholder: "🌊", style: "width:42px;text-align:center;" });
+    const input = el("input", { id: "onde-ws-input", type: "text", placeholder: "Nom (ex: Études…)" });
+    row.appendChild(emojiInput);
+    row.appendChild(input);
+
     const colorsRow = el("div", { id: "onde-ws-colors" });
     for (const c of PALETTE_COLORS) {
       const sw = el("button", {
@@ -380,12 +392,12 @@
     const cancelBtn = el("button", { class: "onde-modal-btn", textContent: "Annuler" });
     const createBtn = el("button", { class: "onde-modal-btn onde-modal-btn-primary", textContent: "Créer" });
 
-    const closeModal = () => { modal.removeAttribute("data-open"); input.value = ""; };
+    const closeModal = () => { modal.removeAttribute("data-open"); input.value = ""; emojiInput.value = ""; };
     const submit = () => {
       const name = input.value.trim();
       if (!name) return;
       const id = "ws-" + Date.now();
-      workspaces.push({ id, name, color: selectedModalColor });
+      workspaces.push({ id, name, emoji: emojiInput.value.trim(), color: selectedModalColor, gradient: false, color2: "#6366f1" });
       saveWorkspaces(workspaces);
       closeModal();
       switchWorkspace(id);
@@ -400,7 +412,7 @@
 
     actions.appendChild(cancelBtn);
     actions.appendChild(createBtn);
-    modal.appendChild(input);
+    modal.appendChild(row);
     modal.appendChild(colorsRow);
     modal.appendChild(actions);
     root.appendChild(modal);
@@ -419,30 +431,70 @@
   }
 
   // ========================================================================
-  // 5. Montage de la barre latérale façon Zen (navigation + URL + espaces + Paramètres)
+  // 5. Repositionnement dynamique de la barre d'adresse
+  // ========================================================================
+  function repositionUrlbar(pos) {
+    const urlbarContainer = doc.getElementById("urlbar-container");
+    const sidebarSlot = doc.getElementById("onde-sidebar-urlbar");
+    const topSlot = doc.getElementById("onde-top-urlbar");
+    if (!urlbarContainer) return;
+
+    if (pos === "top" || pos === "floating") {
+      if (topSlot && urlbarContainer.parentNode !== topSlot) {
+        topSlot.appendChild(urlbarContainer);
+      }
+    } else {
+      if (sidebarSlot && urlbarContainer.parentNode !== sidebarSlot) {
+        sidebarSlot.appendChild(urlbarContainer);
+      }
+    }
+  }
+
+  // ========================================================================
+  // 6. Montage de la barre latérale façon Zen
   // ========================================================================
   function mountZenSidebar() {
     const sb = doc.getElementById("sidebar-main");
     if (!sb) return;
 
-    // Zone haute : navigation + boutons discrets + barre d'adresse
+    // Slot supérieur optionnel si l'utilisateur choisit la barre d'adresse en haut / flottante
+    const navBar = doc.getElementById("nav-bar");
+    if (navBar && !doc.getElementById("onde-top-urlbar")) {
+      const topSlot = el("div", { id: "onde-top-urlbar" });
+      navBar.insertBefore(topSlot, navBar.firstChild);
+    }
+
     if (!doc.getElementById("onde-sidebar-top")) {
       const top = el("div", { id: "onde-sidebar-top" });
       const navRow = el("div", { id: "onde-sidebar-nav" });
       const navLeft = el("div", { id: "onde-nav-left" });
       const navRight = el("div", { id: "onde-nav-right" });
 
-      // Déplacer Précédent, Suivant, Recharger dans la barre latérale
       for (const id of ["back-button", "forward-button", "stop-reload-button", "reload-button"]) {
         const node = doc.getElementById(id);
         if (node) navLeft.appendChild(node);
       }
 
-      // Boutons Onde compacts + Menu principal (regroupe extensions, historique, etc.)
+      // Bouton Arbre / Graphe d'historique Obsidian
+      const graphBtn = el("button", {
+        id: "onde-graph-btn",
+        class: "onde-icon-btn",
+        title: "Arbre d'historique façon Obsidian (Ctrl+Shift+H)",
+      });
+      graphBtn.appendChild(svgIcon([
+        ["circle", { cx: "6", cy: "12", r: "2.5" }],
+        ["circle", { cx: "18", cy: "6", r: "2.5" }],
+        ["circle", { cx: "18", cy: "18", r: "2.5" }],
+        ["path", { d: "M8.2 10.9 15.8 7.1M8.2 13.1l7.6 3.8" }],
+      ]));
+      graphBtn.addEventListener("click", () => {
+        if (win.OndeHistoryGraph) win.OndeHistoryGraph.open();
+      });
+
       const compactBtn = el("button", {
         id: "onde-compact-btn",
         class: "onde-icon-btn",
-        title: "Mode compact — masquer la barre latérale (Ctrl+Alt+C)",
+        title: "Mode compact (Ctrl+Alt+C)",
       });
       compactBtn.appendChild(svgIcon([
         ["rect", { x: "3", y: "3", width: "18", height: "18", rx: "3" }],
@@ -467,8 +519,11 @@
         class: "onde-icon-btn",
         title: "Basculer thème clair / sombre",
       });
-      themeBtn.addEventListener("click", () => applyTheme(currentTheme === "dark" ? "light" : "dark"));
+      themeBtn.addEventListener("click", () => {
+        if (win.OndeCustomizer) win.OndeCustomizer.toggleThemeQuick();
+      });
 
+      navRight.appendChild(graphBtn);
       navRight.appendChild(compactBtn);
       navRight.appendChild(splitBtn);
       navRight.appendChild(themeBtn);
@@ -480,13 +535,11 @@
       navRow.appendChild(navRight);
       top.appendChild(navRow);
 
-      // Déplacer la barre d'adresse dans la barre latérale
       const urlWrap = el("div", { id: "onde-sidebar-urlbar" });
       const urlbarContainer = doc.getElementById("urlbar-container");
       if (urlbarContainer) urlWrap.appendChild(urlbarContainer);
       top.appendChild(urlWrap);
 
-      // En-tête discret d'espace actif
       const wsHeader = el("div", { id: "onde-ws-header" });
       wsHeader.appendChild(el("span", { id: "onde-ws-header-dot" }));
       wsHeader.appendChild(el("span", { id: "onde-ws-header-name", textContent: getActiveWorkspace().name }));
@@ -495,10 +548,27 @@
       sb.insertBefore(top, sb.firstChild);
     }
 
-    // Zone basse : uniquement Espaces de travail + Paramètres
     if (!doc.getElementById("onde-sidebar-bottom")) {
       const bottom = el("div", { id: "onde-sidebar-bottom" });
       const dock = el("div", { id: "onde-ws-dock" });
+      const rightBtns = el("div", { style: "display:inline-flex;align-items:center;gap:2px;" });
+
+      // Bouton Panneau de personnalisation
+      const styleBtn = el("button", {
+        id: "onde-customize-btn",
+        class: "onde-icon-btn",
+        title: "Personnaliser Onde (Ctrl+Alt+P)",
+      });
+      styleBtn.appendChild(svgIcon([
+        ["path", { d: "M12 3a9 9 0 1 0 9 9c0-1.1-.9-2-2-2h-2.5a1.5 1.5 0 0 1-1.5-1.5V6a3 3 0 0 0-3-3z" }],
+        ["circle", { cx: "7.5", cy: "11.5", r: "1" }],
+        ["circle", { cx: "10.5", cy: "7.5", r: "1" }],
+        ["circle", { cx: "14.5", cy: "14.5", r: "1" }],
+      ]));
+      styleBtn.addEventListener("click", () => {
+        if (win.OndeCustomizer) win.OndeCustomizer.open();
+      });
+
       const settingsBtn = el("button", {
         id: "onde-settings-btn",
         class: "onde-icon-btn",
@@ -513,8 +583,10 @@
         else if (win.gBrowser) win.gBrowser.selectedTab = win.gBrowser.addTrustedTab("about:preferences");
       });
 
+      rightBtns.appendChild(styleBtn);
+      rightBtns.appendChild(settingsBtn);
       bottom.appendChild(dock);
-      bottom.appendChild(settingsBtn);
+      bottom.appendChild(rightBtns);
       sb.appendChild(bottom);
     }
 
@@ -523,7 +595,7 @@
   }
 
   // ========================================================================
-  // 6. Palette de commandes et onglets (Ctrl+K)
+  // 7. Palette de commandes et onglets (Ctrl+K)
   // ========================================================================
   let paletteItems = [];
   let paletteIndex = 0;
@@ -532,7 +604,6 @@
     const q = (query || "").trim().toLowerCase();
     const items = [];
 
-    // Onglets ouverts (tous espaces confondus)
     if (win.gBrowser) {
       for (const tab of win.gBrowser.tabs) {
         const title = tab.label || "Onglet";
@@ -553,22 +624,22 @@
       }
     }
 
-    // Espaces de travail
     for (const ws of workspaces) {
       if (!q || ws.name.toLowerCase().includes(q) || "espace".includes(q)) {
         items.push({
-          label: `Espace : ${ws.name}`,
+          label: `Espace : ${ws.emoji ? ws.emoji + " " : ""}${ws.name}`,
           badge: "Espace",
           run: () => switchWorkspace(ws.id),
         });
       }
     }
 
-    // Commandes Onde
     const commands = [
+      { label: "Arbre & Graphe d'historique (Obsidian)", badge: "Ctrl+Shift+H", run: () => { if (win.OndeHistoryGraph) win.OndeHistoryGraph.open(); } },
+      { label: "Personnaliser Onde (couleurs, disposition, styles)", badge: "Ctrl+Alt+P", run: () => { if (win.OndeCustomizer) win.OndeCustomizer.open(); } },
       { label: compactMode ? "Quitter le mode compact" : "Activer le mode compact", badge: "Ctrl+Alt+C", run: () => applyCompactMode(!compactMode) },
       { label: splitTabs ? "Quitter l'écran partagé" : "Activer l'écran partagé", badge: "Ctrl+Alt+S", run: toggleSplitScreen },
-      { label: currentTheme === "dark" ? "Passer en thème clair" : "Passer en thème sombre", badge: "Thème", run: () => applyTheme(currentTheme === "dark" ? "light" : "dark") },
+      { label: "Basculer thème clair / sombre", badge: "Thème", run: () => { if (win.OndeCustomizer) win.OndeCustomizer.toggleThemeQuick(); } },
       { label: "Nouvel onglet", badge: "Ctrl+T", run: () => { if (win.gBrowser) win.gBrowser.selectedTab = win.gBrowser.addTrustedTab("about:newtab"); } },
       { label: "Extensions et thèmes", badge: "Ctrl+Shift+A", run: () => { if (win.gBrowser) win.gBrowser.selectedTab = win.gBrowser.addTrustedTab("about:addons"); } },
       { label: "Paramètres", badge: "Onde", run: () => { if (win.gBrowser) win.gBrowser.selectedTab = win.gBrowser.addTrustedTab("about:preferences"); } },
@@ -594,10 +665,7 @@
       });
       row.appendChild(el("span", { textContent: item.label, style: "overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" }));
       row.appendChild(el("span", { class: "onde-palette-badge", textContent: item.badge }));
-      row.addEventListener("click", () => {
-        closePalette();
-        item.run();
-      });
+      row.addEventListener("click", () => { closePalette(); item.run(); });
       list.appendChild(row);
     });
   }
@@ -626,34 +694,26 @@
     const input = el("input", {
       id: "onde-palette-input",
       type: "text",
-      placeholder: "Rechercher un onglet, un espace ou une commande…",
+      placeholder: "Rechercher un onglet, l'historique Obsidian ou une commande…",
     });
     const list = el("div", { id: "onde-palette-list" });
 
-    bd.addEventListener("click", (ev) => {
-      if (ev.target === bd) closePalette();
-    });
+    bd.addEventListener("click", (ev) => { if (ev.target === bd) closePalette(); });
     input.addEventListener("input", () => {
       paletteIndex = 0;
       paletteItems = buildPaletteItems(input.value);
       renderPaletteList();
     });
     input.addEventListener("keydown", (ev) => {
-      if (ev.key === "Escape") {
+      if (ev.key === "Escape") { ev.preventDefault(); closePalette(); }
+      else if (ev.key === "ArrowDown" && paletteItems.length) {
         ev.preventDefault();
-        closePalette();
-      } else if (ev.key === "ArrowDown") {
+        paletteIndex = (paletteIndex + 1) % paletteItems.length;
+        renderPaletteList();
+      } else if (ev.key === "ArrowUp" && paletteItems.length) {
         ev.preventDefault();
-        if (paletteItems.length) {
-          paletteIndex = (paletteIndex + 1) % paletteItems.length;
-          renderPaletteList();
-        }
-      } else if (ev.key === "ArrowUp") {
-        ev.preventDefault();
-        if (paletteItems.length) {
-          paletteIndex = (paletteIndex - 1 + paletteItems.length) % paletteItems.length;
-          renderPaletteList();
-        }
+        paletteIndex = (paletteIndex - 1 + paletteItems.length) % paletteItems.length;
+        renderPaletteList();
       } else if (ev.key === "Enter") {
         ev.preventDefault();
         const item = paletteItems[paletteIndex];
@@ -669,7 +729,7 @@
   }
 
   // ========================================================================
-  // 7. Écouteurs d'onglets & raccourcis clavier
+  // 8. Écouteurs & Raccourcis clavier
   // ========================================================================
   function bindEvents() {
     if (win.gBrowser && win.gBrowser.tabContainer) {
@@ -677,21 +737,30 @@
         const tab = ev.target;
         if (tab && !tab.dataset.ondeWorkspace) tab.dataset.ondeWorkspace = activeWorkspaceId;
       });
-
       win.gBrowser.tabContainer.addEventListener("TabSelect", () => {
         if (splitTabs) {
-          const sel = win.gBrowser.selectedTab;
-          if (!splitTabs.includes(sel)) clearSplitScreen();
+          if (!splitTabs.includes(win.gBrowser.selectedTab)) clearSplitScreen();
           else updateSplitFocusHighlight();
         }
       });
-
       win.gBrowser.tabContainer.addEventListener("TabClose", (ev) => {
         if (splitTabs && splitTabs.includes(ev.target)) clearSplitScreen();
       });
     }
 
     win.addEventListener("keydown", (ev) => {
+      if (ev.key === "Escape") {
+        if (win.OndeHistoryGraph && win.OndeHistoryGraph.isOpen()) {
+          ev.preventDefault();
+          win.OndeHistoryGraph.close();
+          return;
+        }
+        if (win.OndeCustomizer && win.OndeCustomizer.isOpen()) {
+          ev.preventDefault();
+          win.OndeCustomizer.close();
+          return;
+        }
+      }
       if (ev.ctrlKey && !ev.altKey && !ev.shiftKey && ev.key.toLowerCase() === "k") {
         ev.preventDefault();
         ev.stopPropagation();
@@ -700,24 +769,52 @@
         else openPalette();
         return;
       }
+      if (ev.ctrlKey && ev.shiftKey && !ev.altKey && ev.key.toLowerCase() === "h") {
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (win.OndeHistoryGraph) {
+          if (win.OndeHistoryGraph.isOpen()) win.OndeHistoryGraph.close();
+          else win.OndeHistoryGraph.open();
+        }
+        return;
+      }
       if (ev.ctrlKey && ev.altKey && !ev.shiftKey) {
         const k = ev.key.toLowerCase();
         if (k === "c") { ev.preventDefault(); applyCompactMode(!compactMode); }
         else if (k === "s") { ev.preventDefault(); toggleSplitScreen(); }
+        else if (k === "p") {
+          ev.preventDefault();
+          if (win.OndeCustomizer) {
+            if (win.OndeCustomizer.isOpen()) win.OndeCustomizer.close();
+            else win.OndeCustomizer.open();
+          }
+        }
       }
     }, true);
   }
 
-  // ========================================================================
-  // Initialisation
-  // ========================================================================
+  // Exposer l'API OndeUI pour le panneau de personnalisation
+  win.OndeUI = {
+    getWorkspaces: () => workspaces,
+    setWorkspaces: (list) => {
+      workspaces = list;
+      saveWorkspaces(workspaces);
+      if (!workspaces.some((w) => w.id === activeWorkspaceId)) activeWorkspaceId = workspaces[0].id;
+      applyWorkspaceFilter(false);
+    },
+    getActiveWorkspace,
+    updateActiveWorkspace,
+    repositionUrlbar,
+    syncThemeButton,
+  };
+
   try {
     mountZenSidebar();
     setupCompactHoverTrigger();
     setupPalette();
-    applyTheme(currentTheme);
     applyCompactMode(compactMode);
     applyWorkspaceFilter(false);
+    if (win.OndeCustomizer) win.OndeCustomizer.applyConfig();
     bindEvents();
   } catch (e) {
     console.error("[Onde] Erreur d'initialisation UI:", e);
