@@ -1335,3 +1335,278 @@ sidebar-main::part(tools-and-extensions) {
   justify-content: center !important;
   flex: 1 1 auto !important;
 }
+
+/* ==========================================================================
+ * Onde v0.7.0 — Perfection Zen : pleine hauteur sans bande haute, onglet actif
+ * bien visible, pastilles centrées, actions au survol, "+ Nouvel onglet" clair
+ * ========================================================================== */
+
+:root {
+  --onde-tint-strength: 8%;
+}
+
+:root,
+#main-window[onde-theme="dark"],
+#main-window[onde-theme="light"] {
+  --onde-bg: color-mix(in srgb, var(--onde-accent) var(--onde-tint-strength), var(--onde-bg-base)) !important;
+}
+
+/* 1) Supprimer la bande vide de 28px en haut : la page et la barre latérale montent tout en haut,
+      et les boutons de fenêtre (— □ ×) flottent discrètement dans le coin supérieur droit */
+#main-window[onde-ui-ready="true"]:not([onde-urlbar-pos="top"]) #navigator-toolbox {
+  min-height: 0 !important;
+  max-height: 0 !important;
+  height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: visible !important;
+  border: none !important;
+}
+
+#main-window[onde-ui-ready="true"]:not([onde-urlbar-pos="top"]) #titlebar,
+#main-window[onde-ui-ready="true"]:not([onde-urlbar-pos="top"]) #TabsToolbar,
+#main-window[onde-ui-ready="true"]:not([onde-urlbar-pos="top"]) #nav-bar {
+  min-height: 0 !important;
+  max-height: 0 !important;
+  height: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  overflow: visible !important;
+}
+
+#main-window[onde-ui-ready="true"]:not([onde-urlbar-pos="top"]) .titlebar-buttonbox-container {
+  position: fixed !important;
+  top: 4px !important;
+  right: 8px !important;
+  height: 26px !important;
+  z-index: 9998 !important;
+  border-radius: 8px !important;
+  background-color: color-mix(in srgb, var(--onde-bg) 78%, transparent) !important;
+  backdrop-filter: blur(8px) !important;
+}
+
+#main-window[onde-ui-ready="true"]:not([onde-urlbar-pos="top"]) .titlebar-button {
+  padding: 4px 10px !important;
+  border-radius: 6px !important;
+}
+
+/* Zone de déplacement de fenêtre Windows sur le haut de la barre latérale */
+#onde-sidebar-nav {
+  -moz-window-dragging: drag !important;
+  padding-top: 4px !important;
+}
+
+#onde-sidebar-nav button,
+#onde-sidebar-nav toolbarbutton,
+#onde-nav-left,
+#onde-nav-right {
+  -moz-window-dragging: no-drag !important;
+}
+
+/* Marge symétrique sur les 4 côtés de la page */
+#tabbrowser-tabbox {
+  padding: var(--onde-margin) var(--onde-margin) var(--onde-margin) 0 !important;
+}
+
+#main-window[onde-compact="true"] #tabbrowser-tabbox {
+  padding: var(--onde-margin) !important;
+}
+
+#main-window[onde-sidebar-pos="right"] #tabbrowser-tabbox {
+  padding: var(--onde-margin) 0 var(--onde-margin) var(--onde-margin) !important;
+}
+
+#main-window[onde-compact="true"] #onde-sidebar-shell {
+  top: 10px !important;
+  bottom: 10px !important;
+}
+
+#main-window[onde-compact="true"] #onde-compact-trigger {
+  top: 0 !important;
+  width: 14px !important;
+}
+
+/* 2) Onglet actif clairement visible (tous les sélecteurs possibles de Firefox 136-148) */
+.tabbrowser-tab[selected="true"] .tab-background,
+.tabbrowser-tab[selected] .tab-background,
+.tabbrowser-tab[visuallyselected="true"] .tab-background,
+.tabbrowser-tab[visuallyselected] .tab-background,
+#tabbrowser-arrowscrollbox .tabbrowser-tab[selected] .tab-background {
+  background-color: color-mix(in srgb, var(--onde-accent) 18%, rgba(255, 255, 255, 0.14)) !important;
+  background-image: none !important;
+  border: 1px solid color-mix(in srgb, var(--onde-accent) 38%, rgba(255, 255, 255, 0.16)) !important;
+  border-radius: 10px !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.20) !important;
+}
+
+#main-window[onde-theme="light"] .tabbrowser-tab[selected] .tab-background,
+#main-window[onde-theme="light"] .tabbrowser-tab[visuallyselected] .tab-background {
+  background-color: #ffffff !important;
+  border: 1px solid color-mix(in srgb, var(--onde-accent) 35%, rgba(15, 23, 42, 0.12)) !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08) !important;
+}
+
+.tabbrowser-tab[selected] .tab-label,
+.tabbrowser-tab[visuallyselected] .tab-label {
+  font-weight: 600 !important;
+}
+
+.tabbrowser-tab:not([selected]):hover .tab-background {
+  background-color: var(--onde-tab-hover) !important;
+  border-radius: 10px !important;
+}
+
+/* 3) Essentiels masqués quand aucun n'a été épinglé */
+#onde-essentials[data-empty="true"] {
+  display: none !important;
+}
+
+/* 4) En-tête d'espace + bouton "Fermer les onglets" affiché proprement au survol */
+#onde-ws-section {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 5px !important;
+}
+
+#onde-ws-hover-actions {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transition: opacity 150ms ease !important;
+}
+
+#onde-ws-section:hover #onde-ws-hover-actions,
+#onde-sidebar-shell:hover #onde-ws-hover-actions {
+  opacity: 1 !important;
+  pointer-events: auto !important;
+}
+
+.onde-hover-action-btn {
+  appearance: none !important;
+  border: none !important;
+  border-radius: 6px !important;
+  padding: 3px 8px !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  background: var(--onde-surface) !important;
+  color: var(--onde-text-muted) !important;
+  cursor: pointer !important;
+  transition: background-color 130ms ease, color 130ms ease !important;
+}
+
+.onde-hover-action-btn:hover {
+  background: var(--onde-surface-hover) !important;
+  color: var(--onde-text) !important;
+}
+
+/* 5) Masquer le petit "+" seul natif et styler notre bouton "+ Nouvel onglet" explicite */
+#tabs-newtab-button,
+#vertical-tabs-newtab-button,
+#tabbrowser-tabs #tabs-newtab-button {
+  display: none !important;
+}
+
+#onde-newtab-row {
+  appearance: none !important;
+  width: 100% !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 9px !important;
+  padding: 8px 10px !important;
+  margin-top: 2px !important;
+  border: none !important;
+  border-radius: 10px !important;
+  background: transparent !important;
+  color: var(--onde-text-muted) !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  cursor: pointer !important;
+  flex-shrink: 0 !important;
+  transition: background-color 140ms ease, color 140ms ease !important;
+}
+
+#onde-newtab-row:hover {
+  background-color: var(--onde-surface-hover) !important;
+  color: var(--onde-text) !important;
+}
+
+/* 6) Barre inférieure en grille 3 colonnes pour un centrage parfait des pastilles de couleur */
+#onde-sidebar-bottom {
+  display: grid !important;
+  grid-template-columns: 32px 1fr 32px !important;
+  align-items: center !important;
+  gap: 4px !important;
+  padding-top: 8px !important;
+  margin-top: auto !important;
+  border-top: 1px solid var(--onde-border) !important;
+}
+
+.onde-bottom-side {
+  display: flex !important;
+  align-items: center !important;
+}
+
+.onde-bottom-left {
+  justify-content: flex-start !important;
+}
+
+.onde-bottom-right {
+  justify-content: flex-end !important;
+}
+
+#onde-ws-dock {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+}
+
+/* 7) Menu rapide Onde (range Thème, Graphe Obsidian, Personnaliser, Essentiels, Extensions) */
+#onde-quick-menu {
+  position: fixed !important;
+  z-index: 100030 !important;
+  min-width: 224px !important;
+  padding: 6px !important;
+  border-radius: 12px !important;
+  background-color: var(--onde-bg-base) !important;
+  border: 1px solid var(--onde-border-strong) !important;
+  box-shadow: var(--onde-shadow) !important;
+  display: none !important;
+  flex-direction: column !important;
+  gap: 2px !important;
+}
+
+#onde-quick-menu[data-open="true"] {
+  display: flex !important;
+}
+
+.onde-qmenu-item {
+  appearance: none !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  width: 100% !important;
+  padding: 8px 10px !important;
+  border: none !important;
+  border-radius: 8px !important;
+  background: transparent !important;
+  color: var(--onde-text) !important;
+  font-size: 13px !important;
+  text-align: left !important;
+  cursor: pointer !important;
+}
+
+.onde-qmenu-item:hover {
+  background-color: var(--onde-surface-hover) !important;
+}
+
+.onde-qmenu-hint {
+  font-size: 11px !important;
+  color: var(--onde-text-muted) !important;
+}
+
+.onde-qmenu-sep {
+  height: 1px !important;
+  margin: 4px 6px !important;
+  background-color: var(--onde-border) !important;
+}

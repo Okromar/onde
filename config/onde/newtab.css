@@ -1,29 +1,27 @@
-/* Onde Browser — Page de garde / Nouvel onglet custom */
+/* Onde Browser — Page Nouvel onglet minimaliste, teintée par la couleur de l'espace actif */
 
 :root {
-  --bg: #111318;
-  --surface: rgba(255, 255, 255, 0.055);
-  --surface-hover: rgba(255, 255, 255, 0.10);
-  --border: rgba(255, 255, 255, 0.09);
-  --border-focus: rgba(56, 189, 248, 0.55);
+  --accent: #38bdf8;
+  --bg-base: #13161c;
+  --tint: 8%;
+  --bg: color-mix(in srgb, var(--accent) var(--tint), var(--bg-base));
+  --surface: color-mix(in srgb, var(--accent) 10%, rgba(255, 255, 255, 0.06));
+  --surface-hover: color-mix(in srgb, var(--accent) 16%, rgba(255, 255, 255, 0.10));
+  --border: rgba(255, 255, 255, 0.10);
   --text: #f1f5f9;
   --muted: #94a3b8;
-  --accent: #38bdf8;
-  --shadow: 0 12px 36px rgba(0, 0, 0, 0.35);
+  --shadow: 0 14px 38px rgba(0, 0, 0, 0.32);
 }
 
-@media (prefers-color-scheme: light) {
-  :root {
-    --bg: #f4f5f7;
-    --surface: rgba(255, 255, 255, 0.82);
-    --surface-hover: #ffffff;
-    --border: rgba(15, 23, 42, 0.09);
-    --border-focus: rgba(37, 99, 235, 0.45);
-    --text: #0f172a;
-    --muted: #64748b;
-    --accent: #2563eb;
-    --shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
-  }
+:root[data-theme="light"] {
+  --bg-base: #f2f4f8;
+  --bg: color-mix(in srgb, var(--accent) var(--tint), var(--bg-base));
+  --surface: rgba(255, 255, 255, 0.82);
+  --surface-hover: #ffffff;
+  --border: rgba(15, 23, 42, 0.10);
+  --text: #0f172a;
+  --muted: #64748b;
+  --shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
 }
 
 * {
@@ -39,13 +37,18 @@ html, body {
   font-family: "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
   overflow: hidden;
+  transition: background-color 220ms ease, color 160ms ease;
 }
 
 .ambient-glow {
   position: fixed;
   inset: -20%;
   pointer-events: none;
-  background: radial-gradient(circle at 50% 24%, color-mix(in srgb, var(--accent) 13%, transparent), transparent 55%);
+  background: radial-gradient(
+    circle at 50% 26%,
+    color-mix(in srgb, var(--accent) 15%, transparent),
+    transparent 56%
+  );
   z-index: 0;
 }
 
@@ -57,8 +60,8 @@ html, body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 30px;
-  padding: 24px 24px 68px 24px;
+  gap: 28px;
+  padding: 24px 24px 64px 24px;
 }
 
 .onde-hero {
@@ -69,28 +72,25 @@ html, body {
   user-select: none;
 }
 
-.onde-brand {
-  margin-bottom: 6px;
-  opacity: 0.92;
-}
-
 .onde-clock {
-  font-size: clamp(44px, 7vw, 68px);
+  font-size: clamp(46px, 7vw, 72px);
   font-weight: 300;
-  letter-spacing: -0.03em;
-  line-height: 1.05;
+  letter-spacing: -0.035em;
+  line-height: 1.04;
 }
 
 .onde-date {
   font-size: 14px;
   color: var(--muted);
-  letter-spacing: 0.01em;
 }
 
-/* Barre de recherche */
 .onde-search-section {
   position: relative;
-  width: min(620px, 92vw);
+  width: min(560px, 90vw);
+}
+
+.onde-search-section[hidden] {
+  display: none;
 }
 
 .onde-search-box {
@@ -98,16 +98,17 @@ html, body {
   align-items: center;
   gap: 8px;
   padding: 6px 8px 6px 10px;
-  border-radius: 16px;
+  border-radius: 15px;
   background: var(--surface);
   border: 1px solid var(--border);
   box-shadow: var(--shadow);
-  backdrop-filter: blur(18px);
-  transition: border-color 160ms ease, background-color 160ms ease;
+  backdrop-filter: blur(16px);
+  transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
 }
 
 .onde-search-box:focus-within {
-  border-color: var(--border-focus);
+  border-color: color-mix(in srgb, var(--accent) 65%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent), var(--shadow);
   background: var(--surface-hover);
 }
 
@@ -118,7 +119,7 @@ html, body {
   padding: 6px 10px;
   border-radius: 10px;
   border: none;
-  background: var(--surface);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
   color: var(--text);
   font-size: 12px;
   font-weight: 600;
@@ -128,7 +129,7 @@ html, body {
 }
 
 .onde-engine-btn:hover {
-  background: var(--surface-hover);
+  background: color-mix(in srgb, var(--accent) 26%, transparent);
 }
 
 #onde-search-input {
@@ -150,8 +151,8 @@ html, body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
   border-radius: 10px;
   border: none;
   background: transparent;
@@ -161,15 +162,15 @@ html, body {
 }
 
 .onde-search-submit:hover {
-  background: var(--surface-hover);
-  color: var(--text);
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+  color: var(--accent);
 }
 
 .onde-engine-menu {
   position: absolute;
-  top: 56px;
+  top: 54px;
   left: 8px;
-  min-width: 170px;
+  min-width: 168px;
   padding: 6px;
   border-radius: 12px;
   background: var(--bg);
@@ -198,188 +199,30 @@ html, body {
 
 .onde-engine-opt:hover,
 .onde-engine-opt[data-active="true"] {
-  background: var(--surface-hover);
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
 }
 
-/* Raccourcis choisis par l'utilisateur */
-.onde-shortcuts-section {
-  width: min(640px, 92vw);
-}
-
-.onde-shortcuts-grid {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 14px;
-}
-
-.onde-sc-card {
-  position: relative;
-  width: 90px;
-  padding: 12px 8px 10px 8px;
-  border-radius: 14px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  text-decoration: none;
-  color: var(--text);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  cursor: pointer;
-  transition: transform 140ms ease, background-color 140ms ease, border-color 140ms ease;
-}
-
-.onde-sc-card:hover {
-  transform: translateY(-2px);
-  background: var(--surface-hover);
-}
-
-.onde-sc-icon {
+.onde-corner-settings {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 10;
   width: 34px;
   height: 34px;
   border-radius: 10px;
+  border: 1px solid var(--border);
   background: var(--surface);
-  display: flex;
+  color: var(--muted);
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 16px;
-  font-weight: 600;
-  overflow: hidden;
-}
-
-.onde-sc-icon img {
-  width: 22px;
-  height: 22px;
-  object-fit: contain;
-}
-
-.onde-sc-title {
-  font-size: 12px;
-  color: var(--muted);
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.onde-sc-del {
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  width: 18px;
-  height: 18px;
-  border-radius: 999px;
-  border: none;
-  background: rgba(0, 0, 0, 0.45);
-  color: #fff;
-  font-size: 11px;
-  line-height: 1;
   cursor: pointer;
-  opacity: 0;
-  transition: opacity 120ms ease;
+  opacity: 0.45;
+  transition: opacity 150ms ease, color 150ms ease, border-color 150ms ease;
 }
 
-.onde-sc-card:hover .onde-sc-del {
+.onde-corner-settings:hover {
   opacity: 1;
-}
-
-.onde-sc-add {
-  border-style: dashed;
-  background: transparent;
-}
-
-/* Pied de page discret */
-.onde-footer {
-  position: fixed;
-  bottom: 18px;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 12px;
-  color: var(--muted);
-  opacity: 0.72;
-  user-select: none;
-  white-space: nowrap;
-}
-
-.onde-footer kbd {
-  font-family: inherit;
-  font-size: 11px;
-  padding: 2px 6px;
-  border-radius: 6px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  color: var(--text);
-}
-
-/* Modale ajout de raccourci */
-.onde-sc-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 50;
-  background: rgba(0, 0, 0, 0.45);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.onde-sc-backdrop[hidden] {
-  display: none;
-}
-
-.onde-sc-modal {
-  width: 320px;
-  padding: 20px;
-  border-radius: 16px;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow);
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.onde-sc-modal h2 {
-  font-size: 15px;
-  font-weight: 600;
-}
-
-.onde-sc-modal input {
-  padding: 9px 12px;
-  border-radius: 10px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--text);
-  font-size: 13px;
-  outline: none;
-}
-
-.onde-sc-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-top: 4px;
-}
-
-.btn-ghost, .btn-primary {
-  padding: 7px 14px;
-  border-radius: 9px;
-  font-size: 13px;
-  cursor: pointer;
-  border: 1px solid var(--border);
-}
-
-.btn-ghost {
-  background: transparent;
-  color: var(--text);
-}
-
-.btn-primary {
-  background: var(--accent);
-  border-color: transparent;
-  color: #0b1120;
-  font-weight: 600;
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 50%, transparent);
 }

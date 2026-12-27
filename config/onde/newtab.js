@@ -1,4 +1,4 @@
-// Onde Browser — Logique de la page de garde custom (newtab.html)
+// Onde Browser — Page Nouvel onglet minimaliste synchronisée en direct avec l'espace actif
 
 (function () {
   const ENGINES = [
@@ -9,13 +9,62 @@
     { id: "yt", name: "YouTube", url: "https://www.youtube.com/results?search_query=" },
   ];
 
-  const DEFAULT_SHORTCUTS = [
-    { name: "Wikipedia", url: "https://fr.wikipedia.org" },
-    { name: "YouTube", url: "https://www.youtube.com" },
-    { name: "GitHub", url: "https://github.com" },
-  ];
+  // Synchroniser avec les préférences Onde (couleur de l'espace actif, fond du navigateur, mode épuré)
+  function syncWithOndePrefs() {
+    try {
+      const Services = window.Services || globalThis.Services;
+      if (!Services || !Services.prefs) return;
 
-  // 1) Horloge & Date en français
+      let cfg = {};
+      try {
+        const rawCfg = Services.prefs.getStringPref("onde.styleConfig", "");
+        if (rawCfg) cfg = JSON.parse(rawCfg);
+      } catch {}
+
+      // Thème
+      let theme = cfg.themeMode || "dark";
+      if (theme === "auto") {
+        const h = new Date().getHours();
+        theme = h >= 7 && h < 19 ? "light" : "dark";
+      }
+      document.documentElement.setAttribute("data-theme", theme);
+
+      // Couleur de fond personnalisée du navigateur + intensité de la teinte
+      const darkBg = cfg.customBgDark || "#13161c";
+      const lightBg = cfg.customBgLight || "#f2f4f8";
+      document.documentElement.style.setProperty("--bg-base", theme === "light" ? lightBg : darkBg);
+      const tint = typeof cfg.bgTintStrength === "number" ? cfg.bgTintStrength : 8;
+      document.documentElement.style.setProperty("--tint", `${tint}%`);
+
+      // Couleur de l'espace actif
+      let accent = "#38bdf8";
+      try {
+        const rawWs = Services.prefs.getStringPref("onde.workspaces", "");
+        const activeId = Services.prefs.getStringPref("onde.activeWorkspace", "");
+        if (rawWs) {
+          const list = JSON.parse(rawWs);
+          const ws = list.find((w) => w.id === activeId) || list[0];
+          if (ws && ws.color) accent = ws.color;
+        }
+      } catch {}
+      document.documentElement.style.setProperty("--accent", accent);
+
+      // Contenu de la page Nouvel onglet : "search" (recherche + horloge), "clock" (horloge seule), "blank" (rien)
+      const mode = cfg.newtabContent || "search";
+      const hero = document.querySelector(".onde-hero");
+      const searchSec = document.getElementById("onde-search-section");
+      if (hero) hero.style.display = mode === "blank" ? "none" : "flex";
+      if (searchSec) searchSec.hidden = mode !== "search";
+
+      // Moteur de recherche par défaut choisi dans les Paramètres d'Onde
+      if (cfg.defaultEngine && ENGINES.some((e) => e.id === cfg.defaultEngine)) {
+        engineId = cfg.defaultEngine;
+        renderEngineMenu();
+      }
+    } catch {}
+  }
+
+  // 1) Horloge & Date
   const clockEl = document.getElementById("onde-clock");
   const dateEl = document.getElementById("onde-date");
 
@@ -24,18 +73,17 @@
     const hh = String(now.getHours()).padStart(2, "0");
     const mm = String(now.getMinutes()).padStart(2, "0");
     clockEl.textContent = `${hh}:${mm}`;
-    const greeting = now.getHours() < 18 ? "Bonjour" : "Bonsoir";
     const dateStr = now.toLocaleDateString("fr-FR", {
       weekday: "long",
       day: "numeric",
       month: "long",
     });
-    dateEl.textContent = `${greeting} · ${dateStr.charAt(0).toUpperCase() + dateStr.slice(1)}`;
+    dateEl.textContent = dateStr.charAt(0).toUpperCase() + dateStr.slice(1);
   }
   updateClock();
   setInterval(updateClock, 15000);
 
-  // 2) Moteur de recherche
+  // 2) Recherche
   let engineId = localStorage.getItem("onde.searchEngine") || "google";
   const engineBtn = document.getElementById("onde-engine-btn");
   const engineLabel = document.getElementById("onde-engine-label");
@@ -48,6 +96,7 @@
   }
 
   function renderEngineMenu() {
+    if (!engineLabel || !engineMenu) return;
     engineLabel.textContent = getEngine().name;
     engineMenu.textContent = "";
     for (const eng of ENGINES) {
@@ -59,6 +108,15 @@
       btn.addEventListener("click", () => {
         engineId = eng.id;
         localStorage.setItem("onde.searchEngine", engineId);
+        try {
+          const Services = window.Services || globalThis.Services;
+          if (Services && Services.prefs) {
+            const raw = Services.prefs.getStringPref("onde.styleConfig", "{}");
+            const cfg = JSON.parse(raw || "{}");
+            cfg.defaultEngine = engineId;
+            Services.prefs.setStringPref("onde.styleConfig", JSON.stringify(cfg));
+          }
+        } catch {}
         engineMenu.hidden = true;
         renderEngineMenu();
         searchInput.focus();
@@ -67,6 +125,19 @@
     }
   }
   renderEngineMenu();
+  syncWithOndePrefs();
+
+  // Mettre à jour en direct quand l'utilisateur change d'espace ou de couleur
+  try {
+    const Services = window.Services || globalThis.Services;
+    if (Services && Services.prefs) {
+      const obs = { observe: () => syncWithOndePrefs() };
+      Services.prefs.addObserver("onde.", obs);
+      window.addEventListener("unload", () => {
+        try { Services.prefs.removeObserver("onde.", obs); } catch {}
+      });
+    }
+  } catch {}
 
   engineBtn.addEventListener("click", (ev) => {
     ev.stopPropagation();
@@ -93,114 +164,10 @@
     }
   });
 
-  // 3) Raccourcis personnalisables
-  function loadShortcuts() {
-    try {
-      const raw = localStorage.getItem("onde.shortcuts");
-      if (raw) {
-        const arr = JSON.parse(raw);
-        if (Array.isArray(arr)) return arr;
-      }
-    } catch {}
-    return DEFAULT_SHORTCUTS.slice();
-  }
-
-  let shortcuts = loadShortcuts();
-  const grid = document.getElementById("onde-shortcuts-grid");
-  const backdrop = document.getElementById("onde-sc-backdrop");
-  const scForm = document.getElementById("onde-sc-form");
-  const scName = document.getElementById("onde-sc-name");
-  const scUrl = document.getElementById("onde-sc-url");
-  const scCancel = document.getElementById("onde-sc-cancel");
-
-  function saveShortcuts() {
-    localStorage.setItem("onde.shortcuts", JSON.stringify(shortcuts));
-  }
-
-  function faviconUrl(url) {
-    try {
-      const u = new URL(url);
-      return `https://www.google.com/s2/favicons?sz=64&domain=${encodeURIComponent(u.hostname)}`;
-    } catch {
-      return "";
-    }
-  }
-
-  function renderShortcuts() {
-    grid.textContent = "";
-    shortcuts.forEach((sc, idx) => {
-      const a = document.createElement("a");
-      a.className = "onde-sc-card";
-      a.href = sc.url;
-
-      const iconWrap = document.createElement("div");
-      iconWrap.className = "onde-sc-icon";
-      const img = document.createElement("img");
-      img.src = faviconUrl(sc.url);
-      img.alt = "";
-      img.addEventListener("error", () => {
-        img.remove();
-        iconWrap.textContent = (sc.name || "?").charAt(0).toUpperCase();
-      });
-      iconWrap.appendChild(img);
-
-      const title = document.createElement("span");
-      title.className = "onde-sc-title";
-      title.textContent = sc.name;
-
-      const del = document.createElement("button");
-      del.type = "button";
-      del.className = "onde-sc-del";
-      del.title = "Supprimer";
-      del.textContent = "×";
-      del.addEventListener("click", (ev) => {
-        ev.preventDefault();
-        ev.stopPropagation();
-        shortcuts.splice(idx, 1);
-        saveShortcuts();
-        renderShortcuts();
-      });
-
-      a.appendChild(iconWrap);
-      a.appendChild(title);
-      a.appendChild(del);
-      grid.appendChild(a);
+  const openSettingsBtn = document.getElementById("onde-open-settings");
+  if (openSettingsBtn) {
+    openSettingsBtn.addEventListener("click", () => {
+      window.location.href = "chrome://onde/content/settings.html";
     });
-
-    const addCard = document.createElement("button");
-    addCard.type = "button";
-    addCard.className = "onde-sc-card onde-sc-add";
-    addCard.title = "Ajouter un raccourci";
-    const plus = document.createElement("div");
-    plus.className = "onde-sc-icon";
-    plus.textContent = "+";
-    const lbl = document.createElement("span");
-    lbl.className = "onde-sc-title";
-    lbl.textContent = "Ajouter";
-    addCard.appendChild(plus);
-    addCard.appendChild(lbl);
-    addCard.addEventListener("click", () => {
-      backdrop.hidden = false;
-      scName.value = "";
-      scUrl.value = "";
-      scName.focus();
-    });
-    grid.appendChild(addCard);
   }
-  renderShortcuts();
-
-  scCancel.addEventListener("click", () => { backdrop.hidden = true; });
-  backdrop.addEventListener("click", (ev) => { if (ev.target === backdrop) backdrop.hidden = true; });
-
-  scForm.addEventListener("submit", (ev) => {
-    ev.preventDefault();
-    const name = scName.value.trim();
-    let url = scUrl.value.trim();
-    if (!name || !url) return;
-    if (!/^https?:\/\//i.test(url)) url = `https://${url}`;
-    shortcuts.push({ name, url });
-    saveShortcuts();
-    backdrop.hidden = true;
-    renderShortcuts();
-  });
 })();
