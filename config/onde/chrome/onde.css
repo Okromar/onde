@@ -1152,3 +1152,80 @@
   visibility: visible !important;
   opacity: 1 !important;
 }
+
+/* ==========================================================================
+ * Onde v0.5.0 — Finitions visuelles + Écran partagé vertical + Renommage onglets
+ * ========================================================================== */
+
+/* 1) Ligne haute de la barre latérale : tous les boutons tiennent proprement (y compris Menu ☰) */
+#onde-sidebar-nav {
+  gap: 1px !important;
+}
+
+#onde-nav-left,
+#onde-nav-right {
+  gap: 1px !important;
+}
+
+#onde-sidebar-nav .toolbarbutton-1,
+#onde-sidebar-nav #PanelUI-button,
+.onde-icon-btn {
+  width: 26px !important;
+  height: 26px !important;
+  min-width: 26px !important;
+}
+
+/* Masquer le bouton Stop quand la page ne charge pas */
+#onde-sidebar-nav #stop-button[disabled="true"],
+#onde-sidebar-nav #stop-button[hidden="true"] {
+  display: none !important;
+}
+
+#onde-sidebar-nav #stop-reload-button {
+  display: inline-flex !important;
+  align-items: center !important;
+}
+
+/* 2) Supprimer la roue crantée native en double en bas de sidebar-main */
+#sidebar-main .bottom-actions,
+#sidebar-main .tools-and-extensions,
+#sidebar-tools-and-extensions-splitter,
+sidebar-main::part(bottom-actions),
+sidebar-main::part(tools-and-extensions) {
+  display: none !important;
+}
+
+/* 3) Espacement propre entre l'icône et le titre des onglets verticaux */
+#vertical-tabs .tab-content {
+  gap: 8px !important;
+  padding-inline: 8px !important;
+  align-items: center !important;
+}
+
+#vertical-tabs .tab-icon-stack {
+  margin-inline-end: 2px !important;
+}
+
+/* 4) Écran partagé vertical (Haut / Bas) */
+#tabbrowser-tabpanels[onde-split="true"][onde-split-dir="vertical"] {
+  flex-direction: column !important;
+}
+
+#tabbrowser-tabpanels[onde-split="true"][onde-split-dir="vertical"] > .browserSidebarContainer[onde-split-pane] {
+  width: 100% !important;
+  height: 50% !important;
+  flex: 1 1 50% !important;
+}
+
+/* 5) Champ de renommage inline d'un onglet (double-clic) */
+.onde-tab-rename-input {
+  width: 100% !important;
+  box-sizing: border-box !important;
+  padding: 2px 6px !important;
+  border-radius: 5px !important;
+  border: 1px solid var(--onde-accent) !important;
+  background: var(--onde-bg-base) !important;
+  color: var(--onde-text) !important;
+  font-size: 12px !important;
+  outline: none !important;
+}

@@ -433,6 +433,18 @@
         });
         body.appendChild(makeRow("Emoji de l'espace", emojiIn));
       }
+
+      body.appendChild(el("div", { class: "onde-cust-sec", textContent: "Données d'un autre navigateur" }));
+      const importBtn = el("button", { class: "onde-modal-btn", textContent: "Importer favoris & mots de passe…" });
+      importBtn.addEventListener("click", () => {
+        try {
+          const { MigrationUtils } = ChromeUtils.importESModule("resource:///modules/MigrationUtils.sys.mjs");
+          MigrationUtils.showMigrationWizard(win, {});
+        } catch {
+          if (win.gBrowser) win.gBrowser.selectedTab = win.gBrowser.addTrustedTab("about:preferences#general");
+        }
+      });
+      body.appendChild(importBtn);
     } else if (activeTab === "share") {
       body.appendChild(el("div", { class: "onde-cust-sec", textContent: "Styles prêts à l'emploi" }));
       const grid = el("div", { class: "onde-preset-grid" });

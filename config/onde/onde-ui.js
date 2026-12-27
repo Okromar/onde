@@ -158,9 +158,14 @@
     }
   }
 
+  let splitDirection = "horizontal";
+
   function clearSplitScreen() {
     const panelsContainer = doc.getElementById("tabbrowser-tabpanels");
-    if (panelsContainer) panelsContainer.removeAttribute("onde-split");
+    if (panelsContainer) {
+      panelsContainer.removeAttribute("onde-split");
+      panelsContainer.removeAttribute("onde-split-dir");
+    }
     if (splitTabs) {
       for (const t of splitTabs) {
         if (t) t.removeAttribute("onde-split-tab");
@@ -176,9 +181,18 @@
     if (btn) btn.setAttribute("data-active", "false");
   }
 
-  function toggleSplitScreen() {
+  function toggleSplitScreen(direction = "horizontal") {
     if (!win.gBrowser) return;
-    if (splitTabs) { clearSplitScreen(); return; }
+    if (splitTabs) {
+      if (direction && direction !== splitDirection) {
+        splitDirection = direction;
+        const pc = doc.getElementById("tabbrowser-tabpanels");
+        if (pc) pc.setAttribute("onde-split-dir", splitDirection);
+        return;
+      }
+      clearSplitScreen();
+      return;
+    }
 
     const visibleTabs = Array.from(win.gBrowser.tabs).filter(
       (t) => t.getAttribute("onde-ws-hidden") !== "true" && !t.closing
@@ -197,7 +211,9 @@
     if (!panelA || !panelB || !panelsContainer) return;
 
     splitTabs = [tabA, tabB];
+    splitDirection = direction === "vertical" ? "vertical" : "horizontal";
     panelsContainer.setAttribute("onde-split", "true");
+    panelsContainer.setAttribute("onde-split-dir", splitDirection);
     panelA.setAttribute("onde-split-pane", "left");
     panelB.setAttribute("onde-split-pane", "right");
     tabA.setAttribute("onde-split-tab", "true");
@@ -512,13 +528,17 @@
       const splitBtn = el("button", {
         id: "onde-split-btn",
         class: "onde-icon-btn",
-        title: "Écran partagé (Ctrl+Alt+S)",
+        title: "Écran partagé (clic : côte à côte · clic droit : haut/bas · Ctrl+Alt+S)",
       });
       splitBtn.appendChild(svgIcon([
         ["rect", { x: "3", y: "3", width: "18", height: "18", rx: "3" }],
         ["path", { d: "M12 3v18" }],
       ]));
-      splitBtn.addEventListener("click", toggleSplitScreen);
+      splitBtn.addEventListener("click", () => toggleSplitScreen("horizontal"));
+      splitBtn.addEventListener("contextmenu", (ev) => {
+        ev.preventDefault();
+        toggleSplitScreen("vertical");
+      });
 
       const themeBtn = el("button", {
         id: "onde-theme-btn",
@@ -653,7 +673,8 @@
       { label: "Arbre & Graphe d'historique (Obsidian)", badge: "Ctrl+Shift+H", run: () => { if (win.OndeHistoryGraph) win.OndeHistoryGraph.open(); } },
       { label: "Personnaliser Onde (couleurs, disposition, styles)", badge: "Ctrl+Alt+P", run: () => { if (win.OndeCustomizer) win.OndeCustomizer.open(); } },
       { label: compactMode ? "Quitter le mode compact" : "Activer le mode compact", badge: "Ctrl+Alt+C", run: () => applyCompactMode(!compactMode) },
-      { label: splitTabs ? "Quitter l'écran partagé" : "Activer l'écran partagé", badge: "Ctrl+Alt+S", run: toggleSplitScreen },
+      { label: splitTabs ? "Quitter l'écran partagé" : "Écran partagé côte à côte", badge: "Ctrl+Alt+S", run: () => toggleSplitScreen("horizontal") },
+      { label: "Écran partagé haut / bas", badge: "Split V", run: () => toggleSplitScreen("vertical") },
       { label: "Basculer thème clair / sombre", badge: "Thème", run: () => { if (win.OndeCustomizer) win.OndeCustomizer.toggleThemeQuick(); } },
       { label: "Nouvel onglet", badge: "Ctrl+T", run: () => { if (win.gBrowser) win.gBrowser.selectedTab = win.gBrowser.addTrustedTab("about:newtab"); } },
       { label: "Extensions et thèmes", badge: "Ctrl+Shift+A", run: () => { if (win.gBrowser) win.gBrowser.selectedTab = win.gBrowser.addTrustedTab("about:addons"); } },
@@ -744,22 +765,134 @@
   }
 
   // ========================================================================
-  // 8. Écouteurs & Raccourcis clavier
+  // 8. Renommage d'onglet par double-clic + MRU + Raccourcis clavier
   // ========================================================================
+  const tabMruStack = [];
+
+  function recordTabFocus(tab) {
+    if (!tab) return;
+    const idx = tabMruStack.indexOf(tab);
+    if (idx !== -1) tabMruStack.splice(idx, 1);
+    tabMruStack.push(tab);
+  }
+
+  function startInlineTabRename(tab) {
+    if (!tab) return;
+    const labelEl = tab.querySelector(".tab-label");
+    if (!labelEl || labelEl.parentNode.querySelector(".onde-tab-rename-input")) return;
+
+    const orig = tab.dataset.ondeCustomTitle || tab.label || "";
+    const input = el("input", {
+      type: "text",
+      class: "onde-tab-rename-input",
+      value: orig,
+    });
+
+    labelEl.style.display = "none";
+    labelEl.parentNode.insertBefore(input, labelEl);
+    input.focus();
+    input.select();
+
+    const finish = (commit) => {
+      if (!input.parentNode) return;
+      const val = input.value.trim();
+      input.remove();
+      labelEl.style.display = "";
+      if (!commit) return;
+      if (val) {
+        tab.dataset.ondeCustomTitle = val;
+        tab.setAttribute("label", val);
+        labelEl.textContent = val;
+      } else {
+        delete tab.dataset.ondeCustomTitle;
+        if (tab.linkedBrowser && tab.linkedBrowser.contentTitle) {
+          tab.setAttribute("label", tab.linkedBrowser.contentTitle);
+        }
+      }
+    };
+
+    input.addEventListener("blur", () => finish(true));
+    input.addEventListener("keydown", (ev) => {
+      ev.stopPropagation();
+      if (ev.key === "Enter") { ev.preventDefault(); finish(true); }
+      else if (ev.key === "Escape") { ev.preventDefault(); finish(false); }
+    });
+  }
+
+  function hideNativeSidebarFooterGear() {
+    try {
+      const sb = doc.getElementById("sidebar-main") || doc.querySelector("sidebar-main");
+      if (!sb || !sb.shadowRoot || sb.shadowRoot.getElementById("onde-hide-gear-style")) return;
+      const st = doc.createElementNS(HTML_NS, "style");
+      st.id = "onde-hide-gear-style";
+      st.textContent = `.bottom-actions, .tools-and-extensions, moz-button[view="viewCustomizeSidebar"], .customize-button { display: none !important; }`;
+      sb.shadowRoot.appendChild(st);
+    } catch {}
+  }
+
   function bindEvents() {
     if (win.gBrowser && win.gBrowser.tabContainer) {
+      if (win.gBrowser.selectedTab) recordTabFocus(win.gBrowser.selectedTab);
+
       win.gBrowser.tabContainer.addEventListener("TabOpen", (ev) => {
         const tab = ev.target;
         if (tab && !tab.dataset.ondeWorkspace) tab.dataset.ondeWorkspace = activeWorkspaceId;
       });
+
       win.gBrowser.tabContainer.addEventListener("TabSelect", () => {
+        const sel = win.gBrowser.selectedTab;
+        recordTabFocus(sel);
         if (splitTabs) {
-          if (!splitTabs.includes(win.gBrowser.selectedTab)) clearSplitScreen();
+          if (!splitTabs.includes(sel)) clearSplitScreen();
           else updateSplitFocusHighlight();
         }
       });
+
       win.gBrowser.tabContainer.addEventListener("TabClose", (ev) => {
-        if (splitTabs && splitTabs.includes(ev.target)) clearSplitScreen();
+        const closed = ev.target;
+        const idx = tabMruStack.indexOf(closed);
+        if (idx !== -1) tabMruStack.splice(idx, 1);
+
+        if (splitTabs && splitTabs.includes(closed)) clearSplitScreen();
+
+        // Retour au dernier onglet consulté (MRU) dans le même espace
+        if (closed === win.gBrowser.selectedTab) {
+          for (let i = tabMruStack.length - 1; i >= 0; i--) {
+            const candidate = tabMruStack[i];
+            if (
+              candidate &&
+              candidate !== closed &&
+              !candidate.closing &&
+              candidate.parentNode &&
+              candidate.getAttribute("onde-ws-hidden") !== "true"
+            ) {
+              win.setTimeout(() => {
+                if (candidate.parentNode && !candidate.closing) {
+                  win.gBrowser.selectedTab = candidate;
+                }
+              }, 0);
+              break;
+            }
+          }
+        }
+      });
+
+      // Maintenir le titre personnalisé si l'onglet recharge
+      win.gBrowser.tabContainer.addEventListener("TabAttrModified", (ev) => {
+        const tab = ev.target;
+        if (tab && tab.dataset.ondeCustomTitle && tab.getAttribute("label") !== tab.dataset.ondeCustomTitle) {
+          tab.setAttribute("label", tab.dataset.ondeCustomTitle);
+        }
+      });
+
+      // Double-clic sur un onglet pour le renommer
+      win.gBrowser.tabContainer.addEventListener("dblclick", (ev) => {
+        const tab = ev.target && ev.target.closest ? ev.target.closest(".tabbrowser-tab") : null;
+        if (tab && !ev.target.closest(".tab-close-button")) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          startInlineTabRename(tab);
+        }
       });
     }
 
@@ -773,6 +906,15 @@
         if (win.OndeCustomizer && win.OndeCustomizer.isOpen()) {
           ev.preventDefault();
           win.OndeCustomizer.close();
+          return;
+        }
+      }
+      // Alt+1 à Alt+9 : changer d'espace de travail instantanément
+      if (ev.altKey && !ev.ctrlKey && !ev.shiftKey && ev.key >= "1" && ev.key <= "9") {
+        const idx = parseInt(ev.key, 10) - 1;
+        if (workspaces[idx]) {
+          ev.preventDefault();
+          switchWorkspace(workspaces[idx].id);
           return;
         }
       }
@@ -796,7 +938,7 @@
       if (ev.ctrlKey && ev.altKey && !ev.shiftKey) {
         const k = ev.key.toLowerCase();
         if (k === "c") { ev.preventDefault(); applyCompactMode(!compactMode); }
-        else if (k === "s") { ev.preventDefault(); toggleSplitScreen(); }
+        else if (k === "s") { ev.preventDefault(); toggleSplitScreen("horizontal"); }
         else if (k === "p") {
           ev.preventDefault();
           if (win.OndeCustomizer) {
@@ -842,6 +984,7 @@
     } catch {}
 
     mountZenSidebar();
+    hideNativeSidebarFooterGear();
     setupCompactHoverTrigger();
     setupPalette();
     applyCompactMode(compactMode);

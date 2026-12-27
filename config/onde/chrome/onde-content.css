@@ -54,3 +54,16 @@
     opacity: 0.9 !important;
   }
 }
+
+/* --- Nettoyage discret de about:preferences (Onde) --- */
+@-moz-document url-prefix("about:preferences") {
+  /* Masquer le bandeau "Votre navigateur est géré par votre organisation" */
+  #policies-container,
+  .policies-container,
+  #updateDeck,
+  #category-experimental,
+  img[src*="kit.gif"],
+  img[src*="fox"] {
+    display: none !important;
+  }
+}
