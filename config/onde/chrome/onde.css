@@ -8,7 +8,7 @@
  * - Mode compact au survol + Écran partagé + Palette Ctrl+K
  * ========================================================================== */
 
-@namespace url("http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul");
+/* (Pas de @namespace XUL : les règles s'appliquent à la fois au XUL Firefox et au HTML Onde) */
 
 /* --- 1. Couleur unique & Thèmes Sombre / Clair --- */
 :root,
@@ -121,8 +121,16 @@
   justify-content: flex-end !important;
 }
 
-#main-window[onde-ui-ready="true"] #nav-bar-customization-target {
+#main-window[onde-ui-ready="true"] #nav-bar > :not(.titlebar-buttonbox-container):not(#onde-top-urlbar) {
   display: none !important;
+}
+
+#navigator-toolbox::before,
+#navigator-toolbox::after,
+#nav-bar::before,
+#nav-bar::after {
+  display: none !important;
+  background-image: none !important;
 }
 
 .titlebar-buttonbox-container {
@@ -1118,4 +1126,29 @@
 #main-window[onde-sidebar-pos="right"][onde-compact="true"] #onde-sidebar-shell:hover,
 #main-window[onde-sidebar-pos="right"][onde-compact="true"] #onde-sidebar-shell:focus-within {
   transform: translateX(0) !important;
+}
+
+/* --- Correctif v0.4.3 : icônes seules sur 1 ligne + titres d'onglets visibles --- */
+#onde-sidebar-shell {
+  height: 100% !important;
+}
+
+#onde-sidebar-nav .toolbarbutton-text,
+#onde-sidebar-nav .toolbarbutton-multiline-text,
+#onde-sidebar-nav label {
+  display: none !important;
+}
+
+#onde-sidebar-nav .toolbarbutton-1,
+#onde-sidebar-nav #PanelUI-button {
+  flex-direction: row !important;
+  width: 28px !important;
+  height: 28px !important;
+  overflow: hidden !important;
+}
+
+#vertical-tabs .tab-label-container {
+  display: flex !important;
+  visibility: visible !important;
+  opacity: 1 !important;
 }
