@@ -4,17 +4,23 @@
  */
 
 @-moz-document url("about:newtab"), url("about:home") {
-  /* Supprimer le logo/wordmark, les widgets, la météo et les promos */
+  /* Supprimer le logo/wordmark, les widgets, la météo, les promos et Add-ons for Firefox */
   .logo-and-wordmark,
   .logo-and-wordmark-wrapper,
   .search-wrapper .logo-and-wordmark,
   .widgets-container,
   .widget-container,
+  .widgets-section,
+  .widgets-wrapper,
+  .widgets-header,
+  section[class*="widget"],
+  div[class*="widgets-"],
   .weather-wrapper,
   .weather,
   .promo-card,
   .discovery-stream .ds-highlights,
-  .section-top-bar .section-title-container {
+  .section-top-bar .section-title-container,
+  .top-site-outer:has(a[href*="addons.mozilla.org"]) {
     display: none !important;
   }
 

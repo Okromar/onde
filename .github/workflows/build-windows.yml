@@ -8,9 +8,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version d'Onde (ex: 0.4.1)"
+        description: "Version d'Onde (ex: 0.4.2)"
         required: false
-        default: "0.4.1"
+        default: "0.4.2"
 
 permissions:
   contents: write
@@ -20,7 +20,7 @@ jobs:
   build-windows:
     runs-on: windows-latest
     env:
-      ONDE_VERSION: ${{ github.event.inputs.version || '0.4.1' }}
+      ONDE_VERSION: ${{ github.event.inputs.version || '0.4.2' }}
       PYTHONUTF8: "1"
 
     steps:
@@ -113,8 +113,13 @@ jobs:
             New-Item -ItemType Directory -Force -Path $profileDir | Out-Null
             $shot = Join-Path $env:TEMP "onde-smoke.png"
             $bootLog = Join-Path $env:TEMP "onde-boot.log"
+            $uiLog = Join-Path $env:TEMP "onde-ui.log"
             if (Test-Path $bootLog) { Remove-Item $bootLog -Force }
+            if (Test-Path $uiLog) { Remove-Item $uiLog -Force }
             $env:ONDE_BOOT_LOG = $bootLog
+            $env:ONDE_UI_LOG = $uiLog
+
+            # 3a) Headless page render check + onde.cfg boot check
             $proc = Start-Process -FilePath $ondeExe -ArgumentList "--headless", "--profile", $profileDir, "--screenshot", $shot, "data:text/html,<h1>Onde</h1>" -Wait -PassThru
             if ($proc.ExitCode -ne 0) { throw "onde.exe headless exited with code $($proc.ExitCode)" }
             if (-not (Test-Path $shot)) { throw "Headless screenshot was not produced" }
@@ -122,7 +127,22 @@ jobs:
             $bootText = (Get-Content $bootLog -Raw).Trim()
             Write-Host "   Boot log: $bootText"
             if ($bootText -ne "OK:css=2,modules=3") { throw "Unexpected AutoConfig boot status: $bootText" }
-            Write-Host "   OK: Gecko started, loaded 2 CSS sheets + 3 JS modules, and rendered page ($( (Get-Item $shot).Length ) bytes)"
+
+            # 3b) Real browser.xhtml window mount check (headless without --screenshot)
+            $uiProc = Start-Process -FilePath $ondeExe -ArgumentList "--headless", "--profile", $profileDir, "about:blank" -PassThru
+            $deadline = (Get-Date).AddSeconds(20)
+            while ((Get-Date) -lt $deadline -and -not (Test-Path $uiLog)) {
+              Start-Sleep -Milliseconds 500
+            }
+            if (-not $uiProc.HasExited) {
+              Stop-Process -Id $uiProc.Id -Force -ErrorAction SilentlyContinue
+              Start-Sleep -Seconds 1
+            }
+            if (-not (Test-Path $uiLog)) { throw "onde-ui.js did not execute inside browser.xhtml (ONDE_UI_LOG missing)" }
+            $uiText = (Get-Content $uiLog -Raw).Trim()
+            Write-Host "   UI log: $uiText"
+            if ($uiText -ne "UI_OK:sidebar=true,urlbar=true,graph=true,customizer=true") { throw "Unexpected UI mount status: $uiText" }
+            Write-Host "   OK: Gecko started, mounted sidebar+urlbar+graph+customizer, and rendered page ($( (Get-Item $shot).Length ) bytes)"
 
             Write-Host "4) Testing uninstaller..."
             $uninst = Join-Path $installDir "unins000.exe"
