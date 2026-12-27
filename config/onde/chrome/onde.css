@@ -1,144 +1,144 @@
 /* ==========================================================================
- * Onde Browser — Style épuré inspiré de Zen
- * Onglets verticaux, bords arrondis, mode compact, espaces de travail colorés,
- * écran partagé et thèmes clair / sombre.
+ * Onde Browser v0.3.0 — « Aussi propre que Zen »
+ * - Barre d'adresse & navigation dans la barre latérale
+ * - Cadre 4 côtés aux coins arrondis
+ * - Couleur unique sans dégradé rougeâtre
+ * - Onglets unifiés (fond discret actif, rien autour des autres, sans contour)
+ * - Icônes rangées dans le menu, bas-gauche = Paramètres + Espaces
+ * - Mode compact au survol + Écran partagé + Palette Ctrl+K
  * ========================================================================== */
 
 @namespace url("http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul");
 
-/* --- 1. Variables de thème (Sombre par défaut & Clair) --- */
+/* --- 1. Couleur unique & Thèmes Sombre / Clair --- */
 :root,
 #main-window[onde-theme="dark"] {
   --onde-accent: #38bdf8;
-  --onde-bg-base: #111318;
-  --onde-bg: color-mix(in srgb, var(--onde-accent) 9%, var(--onde-bg-base));
-  --onde-surface: color-mix(in srgb, var(--onde-accent) 12%, #1b1f28);
-  --onde-surface-hover: color-mix(in srgb, var(--onde-accent) 18%, #252b37);
-  --onde-surface-active: color-mix(in srgb, var(--onde-accent) 26%, #262d3b);
-  --onde-border: rgba(255, 255, 255, 0.08);
+  --onde-bg-base: #14161b;
+  --onde-bg: color-mix(in srgb, var(--onde-accent) 6%, var(--onde-bg-base));
+  --onde-surface: rgba(255, 255, 255, 0.055);
+  --onde-surface-hover: rgba(255, 255, 255, 0.095);
+  --onde-tab-hover: rgba(255, 255, 255, 0.05);
+  --onde-tab-active: rgba(255, 255, 255, 0.11);
+  --onde-border: rgba(255, 255, 255, 0.075);
   --onde-border-strong: rgba(255, 255, 255, 0.14);
-  --onde-text: #f1f5f9;
+  --onde-text: #eef2f6;
   --onde-text-muted: #94a3b8;
-  --onde-shadow: 0 8px 28px rgba(0, 0, 0, 0.42);
+  --onde-shadow: 0 10px 30px rgba(0, 0, 0, 0.42);
   --onde-radius: 12px;
-  --onde-radius-sm: 9px;
+  --onde-radius-sm: 8px;
+
+  /* Neutraliser les couleurs/dégradés par défaut de Firefox */
+  --lwt-accent-color: var(--onde-bg) !important;
+  --lwt-accent-color-inactive: var(--onde-bg) !important;
+  --toolbox-bgcolor: var(--onde-bg) !important;
+  --toolbox-bgcolor-inactive: var(--onde-bg) !important;
+  --toolbar-bgcolor: transparent !important;
+  --toolbar-field-background-color: var(--onde-surface) !important;
+  --toolbar-field-color: var(--onde-text) !important;
+  --toolbar-color: var(--onde-text) !important;
+  --sidebar-background-color: var(--onde-bg) !important;
+  --sidebar-text-color: var(--onde-text) !important;
+  --sidebar-border-color: transparent !important;
 }
 
 #main-window[onde-theme="light"] {
-  --onde-bg-base: #eef2f6;
-  --onde-bg: color-mix(in srgb, var(--onde-accent) 9%, var(--onde-bg-base));
-  --onde-surface: rgba(255, 255, 255, 0.72);
-  --onde-surface-hover: rgba(255, 255, 255, 0.92);
-  --onde-surface-active: color-mix(in srgb, var(--onde-accent) 18%, #ffffff);
-  --onde-border: rgba(15, 23, 42, 0.09);
+  --onde-bg-base: #f0f2f6;
+  --onde-bg: color-mix(in srgb, var(--onde-accent) 5%, var(--onde-bg-base));
+  --onde-surface: rgba(15, 23, 42, 0.055);
+  --onde-surface-hover: rgba(15, 23, 42, 0.095);
+  --onde-tab-hover: rgba(15, 23, 42, 0.045);
+  --onde-tab-active: rgba(255, 255, 255, 0.85);
+  --onde-border: rgba(15, 23, 42, 0.08);
   --onde-border-strong: rgba(15, 23, 42, 0.16);
   --onde-text: #0f172a;
   --onde-text-muted: #475569;
-  --onde-shadow: 0 6px 22px rgba(15, 23, 42, 0.10);
+  --onde-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+
+  --lwt-accent-color: var(--onde-bg) !important;
+  --lwt-accent-color-inactive: var(--onde-bg) !important;
+  --toolbox-bgcolor: var(--onde-bg) !important;
+  --toolbox-bgcolor-inactive: var(--onde-bg) !important;
+  --toolbar-bgcolor: transparent !important;
+  --toolbar-field-background-color: var(--onde-surface) !important;
+  --toolbar-field-color: var(--onde-text) !important;
+  --toolbar-color: var(--onde-text) !important;
+  --sidebar-background-color: var(--onde-bg) !important;
+  --sidebar-text-color: var(--onde-text) !important;
+  --sidebar-border-color: transparent !important;
 }
 
-/* --- 2. Cadre global épuré --- */
+/* Supprimer tout dégradé / image d'en-tête Firefox */
+:root,
 #main-window,
 #navigator-toolbox,
+#titlebar,
+#TabsToolbar,
 #nav-bar,
+#browser,
 #sidebar-main,
-#browser {
+#tabbrowser-tabbox {
   background-color: var(--onde-bg) !important;
+  background-image: none !important;
   color: var(--onde-text) !important;
-  transition: background-color 220ms ease, color 180ms ease;
-}
-
-#navigator-toolbox {
-  border-bottom: none !important;
+  border: none !important;
   box-shadow: none !important;
+  transition: background-color 200ms ease, color 160ms ease;
 }
 
-/* Masquer les éléments superflus / traces Firefox */
+/* --- 2. Barre supérieure ultra-fine (uniquement zone de glisser + boutons fenêtre Windows) --- */
+#PersonalToolbar,
 #firefox-view-button,
 #fxa-toolbar-menu-button,
+#unified-extensions-button,
 #alltabs-button,
 #save-to-pocket-button,
-#PersonalToolbar {
+#library-button,
+#home-button,
+#sidebar-button,
+#downloads-button,
+#nav-bar-overflow-button {
   display: none !important;
 }
 
-/* --- 3. Barre supérieure minimaliste & barre d'adresse arrondie --- */
-#nav-bar {
-  background: transparent !important;
-  border: none !important;
-  box-shadow: none !important;
-  padding: 4px 8px 4px 8px !important;
-  min-height: 44px !important;
-}
-
-#nav-bar .toolbarbutton-1 {
-  color: var(--onde-text) !important;
-  fill: var(--onde-text) !important;
-  border-radius: var(--onde-radius-sm) !important;
-  transition: background-color 140ms ease, transform 120ms ease;
-}
-
-#nav-bar .toolbarbutton-1:hover {
-  background-color: var(--onde-surface-hover) !important;
-}
-
-#urlbar-container {
-  max-width: 760px !important;
-  margin-inline: auto !important;
-}
-
-#urlbar-background {
-  background-color: var(--onde-surface) !important;
-  border: 1px solid var(--onde-border) !important;
-  border-radius: var(--onde-radius) !important;
-  box-shadow: none !important;
-  transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
-}
-
-#urlbar[focused="true"] > #urlbar-background,
-#urlbar[open] > #urlbar-background {
-  border-color: var(--onde-accent) !important;
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--onde-accent) 26%, transparent) !important;
-}
-
-#urlbar-input,
-#urlbar-scheme,
-.urlbar-input-box {
-  color: var(--onde-text) !important;
-}
-
-/* Boutons dédiés Onde dans la barre d'outils */
-.onde-toolbar-btn {
-  appearance: none !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  width: 32px !important;
-  height: 32px !important;
-  margin: 0 2px !important;
+#navigator-toolbox {
+  min-height: 28px !important;
+  max-height: 28px !important;
   padding: 0 !important;
-  border: 1px solid transparent !important;
-  border-radius: var(--onde-radius-sm) !important;
-  background: transparent !important;
+  overflow: visible !important;
+}
+
+#nav-bar {
+  min-height: 28px !important;
+  max-height: 28px !important;
+  padding: 0 4px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+}
+
+#nav-bar-customization-target {
+  display: none !important;
+}
+
+.titlebar-buttonbox-container {
+  display: flex !important;
+  align-items: center !important;
+  height: 28px !important;
+}
+
+.titlebar-button {
+  color: var(--onde-text-muted) !important;
+  padding: 6px 12px !important;
+}
+
+.titlebar-button:hover {
   color: var(--onde-text) !important;
-  cursor: pointer !important;
-  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
 }
 
-.onde-toolbar-btn:hover {
-  background-color: var(--onde-surface-hover) !important;
-}
-
-.onde-toolbar-btn[data-active="true"] {
-  background-color: color-mix(in srgb, var(--onde-accent) 22%, transparent) !important;
-  border-color: color-mix(in srgb, var(--onde-accent) 55%, transparent) !important;
-  color: var(--onde-accent) !important;
-}
-
-/* --- 4. Viewport web arrondi (signature Zen) --- */
+/* --- 3. Cadre 4 côtés aux coins arrondis autour de la page --- */
 #tabbrowser-tabbox {
-  padding: 0 8px 8px 4px !important;
-  background-color: var(--onde-bg) !important;
+  padding: 2px 8px 8px 0 !important;
 }
 
 #tabbrowser-tabpanels {
@@ -149,39 +149,152 @@
 #tabbrowser-tabpanels .browserContainer {
   border-radius: var(--onde-radius) !important;
   overflow: hidden !important;
-  box-shadow: var(--onde-shadow) !important;
   border: 1px solid var(--onde-border) !important;
+  box-shadow: none !important;
   background-clip: padding-box !important;
 }
 
-/* --- 5. Barre latérale d'onglets verticaux --- */
+/* --- 4. Barre latérale Zen (navigation + barre d'adresse + onglets + bas épuré) --- */
 #sidebar-main {
-  background-color: var(--onde-bg) !important;
-  border-inline-end: none !important;
-  padding: 4px 6px 8px 6px !important;
+  width: 248px !important;
+  min-width: 220px !important;
+  padding: 2px 8px 8px 8px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 6px !important;
   transition: transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1),
-              width 200ms cubic-bezier(0.2, 0.8, 0.2, 1),
               opacity 180ms ease !important;
 }
 
-/* Style arrondi des onglets verticaux */
-#vertical-tabs .tabbrowser-tab {
-  margin: 2px 0 !important;
+/* Zone haute de la barre latérale */
+#onde-sidebar-top {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 6px !important;
+  flex-shrink: 0 !important;
 }
 
-#vertical-tabs .tab-background {
+#onde-sidebar-nav {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 2px !important;
+  min-height: 30px !important;
+}
+
+#onde-nav-left,
+#onde-nav-right {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 2px !important;
+}
+
+/* Boutons précédent / suivant / recharger / menu déplacés dans la barre latérale */
+#onde-sidebar-nav .toolbarbutton-1,
+#onde-sidebar-nav #PanelUI-button,
+.onde-icon-btn {
+  appearance: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 28px !important;
+  height: 28px !important;
+  min-width: 28px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: none !important;
   border-radius: var(--onde-radius-sm) !important;
+  background: transparent !important;
+  color: var(--onde-text-muted) !important;
+  fill: currentColor !important;
+  cursor: pointer !important;
+  transition: background-color 140ms ease, color 140ms ease !important;
+}
+
+#onde-sidebar-nav .toolbarbutton-1:hover,
+#onde-sidebar-nav #PanelUI-button:hover,
+.onde-icon-btn:hover {
+  background-color: var(--onde-surface-hover) !important;
+  color: var(--onde-text) !important;
+}
+
+.onde-icon-btn[data-active="true"] {
+  background-color: var(--onde-tab-active) !important;
+  color: var(--onde-accent) !important;
+}
+
+/* Barre d'adresse dans la barre latérale */
+#onde-sidebar-urlbar {
+  width: 100% !important;
+  position: relative !important;
+}
+
+#onde-sidebar-urlbar #urlbar-container {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+#onde-sidebar-urlbar #urlbar {
+  width: 100% !important;
+  min-height: 34px !important;
+  font-size: 13px !important;
+}
+
+#onde-sidebar-urlbar #urlbar[open] {
+  min-width: 440px !important;
+  z-index: 9999 !important;
+}
+
+#urlbar-background {
+  background-color: var(--onde-surface) !important;
   border: 1px solid transparent !important;
+  border-radius: 10px !important;
+  box-shadow: none !important;
   transition: background-color 140ms ease, border-color 140ms ease !important;
 }
 
-#vertical-tabs .tabbrowser-tab:hover .tab-background {
+#urlbar:hover > #urlbar-background {
   background-color: var(--onde-surface-hover) !important;
 }
 
+#urlbar[focused="true"] > #urlbar-background,
+#urlbar[open] > #urlbar-background {
+  background-color: var(--onde-bg-base) !important;
+  border-color: var(--onde-border-strong) !important;
+  box-shadow: var(--onde-shadow) !important;
+}
+
+#urlbar-input,
+#urlbar-scheme,
+.urlbar-input-box {
+  color: var(--onde-text) !important;
+}
+
+/* --- 5. Onglets unifiés : fond discret actif, rien autour des autres, sans contour --- */
+#vertical-tabs .tabbrowser-tab {
+  margin: 1px 0 !important;
+}
+
+#vertical-tabs .tab-background {
+  background: transparent !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  border-radius: var(--onde-radius-sm) !important;
+  transition: background-color 120ms ease !important;
+}
+
+#vertical-tabs .tabbrowser-tab:hover .tab-background {
+  background-color: var(--onde-tab-hover) !important;
+}
+
 #vertical-tabs .tabbrowser-tab[selected="true"] .tab-background {
-  background-color: var(--onde-surface-active) !important;
-  border-color: color-mix(in srgb, var(--onde-accent) 45%, transparent) !important;
+  background-color: var(--onde-tab-active) !important;
+  border: none !important;
+  outline: none !important;
   box-shadow: none !important;
 }
 
@@ -190,58 +303,55 @@
   color: var(--onde-text) !important;
 }
 
-/* Onglets masqués car dans un autre espace de travail */
 .tabbrowser-tab[onde-ws-hidden="true"] {
   display: none !important;
 }
 
-/* Indicateur sur les onglets en écran partagé */
-.tabbrowser-tab[onde-split-tab="true"] .tab-background {
-  border-color: color-mix(in srgb, var(--onde-accent) 70%, transparent) !important;
-  border-style: dashed !important;
+/* Masquer la rangée native d'outils en bas à gauche de Firefox */
+#sidebar-main .tools-and-extensions,
+#sidebar-main sidebar-launcher::part(tools-and-extensions),
+#sidebar-main .bottom-actions {
+  display: none !important;
 }
 
-/* --- 6. En-tête et barre d'espaces de travail dans la barre latérale --- */
+/* --- 6. Bas de la barre latérale : uniquement Paramètres + Espaces de travail --- */
 #onde-ws-header {
   display: flex !important;
   align-items: center !important;
-  gap: 8px !important;
-  padding: 6px 10px !important;
-  margin: 2px 2px 6px 2px !important;
-  border-radius: var(--onde-radius-sm) !important;
-  background-color: var(--onde-surface) !important;
-  border: 1px solid var(--onde-border) !important;
-  font-size: 12px !important;
+  gap: 7px !important;
+  padding: 3px 6px !important;
+  font-size: 11px !important;
   font-weight: 600 !important;
-  color: var(--onde-text) !important;
+  letter-spacing: 0.03em !important;
+  text-transform: uppercase !important;
+  color: var(--onde-text-muted) !important;
   user-select: none !important;
-  overflow: hidden !important;
 }
 
 #onde-ws-header-dot {
-  width: 9px !important;
-  height: 9px !important;
+  width: 7px !important;
+  height: 7px !important;
   border-radius: 999px !important;
   background-color: var(--onde-accent) !important;
   flex-shrink: 0 !important;
-  box-shadow: 0 0 8px color-mix(in srgb, var(--onde-accent) 65%, transparent) !important;
 }
 
-#onde-ws-header-name {
-  white-space: nowrap !important;
-  overflow: hidden !important;
-  text-overflow: ellipsis !important;
+#onde-sidebar-bottom {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 6px !important;
+  padding-top: 8px !important;
+  margin-top: auto !important;
+  border-top: 1px solid var(--onde-border) !important;
+  flex-shrink: 0 !important;
 }
 
 #onde-ws-dock {
   display: flex !important;
-  flex-wrap: wrap !important;
   align-items: center !important;
-  justify-content: center !important;
-  gap: 6px !important;
-  padding: 8px 6px 4px 6px !important;
-  margin-top: auto !important;
-  border-top: 1px solid var(--onde-border) !important;
+  flex-wrap: wrap !important;
+  gap: 5px !important;
 }
 
 .onde-ws-pill {
@@ -249,29 +359,27 @@
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
-  width: 26px !important;
-  height: 26px !important;
+  width: 24px !important;
+  height: 24px !important;
   border-radius: 999px !important;
   border: 2px solid transparent !important;
-  background-color: var(--onde-surface) !important;
+  background: transparent !important;
   cursor: pointer !important;
   padding: 0 !important;
-  transition: transform 140ms ease, border-color 140ms ease, background-color 140ms ease !important;
+  transition: transform 140ms ease, border-color 140ms ease !important;
 }
 
 .onde-ws-pill:hover {
-  transform: scale(1.12) !important;
-  background-color: var(--onde-surface-hover) !important;
+  transform: scale(1.14) !important;
 }
 
 .onde-ws-pill[data-active="true"] {
   border-color: var(--onde-text) !important;
-  transform: scale(1.1) !important;
 }
 
 .onde-ws-dot {
-  width: 12px !important;
-  height: 12px !important;
+  width: 11px !important;
+  height: 11px !important;
   border-radius: 999px !important;
   pointer-events: none !important;
 }
@@ -281,30 +389,29 @@
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
-  width: 26px !important;
-  height: 26px !important;
+  width: 24px !important;
+  height: 24px !important;
   border-radius: 999px !important;
   border: 1px dashed var(--onde-border-strong) !important;
   background: transparent !important;
   color: var(--onde-text-muted) !important;
-  font-size: 15px !important;
+  font-size: 14px !important;
   line-height: 1 !important;
   cursor: pointer !important;
 }
 
 .onde-ws-add:hover {
   color: var(--onde-text) !important;
-  border-color: var(--onde-accent) !important;
-  background-color: var(--onde-surface-hover) !important;
+  border-color: var(--onde-text-muted) !important;
 }
 
-/* Popover de création d'espace de travail */
+/* Popover de création d'espace */
 #onde-ws-modal {
   position: fixed !important;
-  left: 16px !important;
-  bottom: 58px !important;
+  left: 14px !important;
+  bottom: 52px !important;
   z-index: 99999 !important;
-  width: 240px !important;
+  width: 236px !important;
   padding: 14px !important;
   border-radius: var(--onde-radius) !important;
   background-color: var(--onde-bg-base) !important;
@@ -373,7 +480,7 @@
   font-weight: 600 !important;
 }
 
-/* --- 7. Mode compact (masque la barre latérale, réapparaît au survol gauche) --- */
+/* --- 7. Mode compact : barre latérale masquée, revient au survol gauche --- */
 #onde-compact-trigger {
   display: none !important;
 }
@@ -382,9 +489,9 @@
   display: block !important;
   position: fixed !important;
   left: 0 !important;
-  top: 44px !important;
+  top: 28px !important;
   bottom: 0 !important;
-  width: 8px !important;
+  width: 10px !important;
   z-index: 9990 !important;
   background: transparent !important;
 }
@@ -392,27 +499,28 @@
 #main-window[onde-compact="true"] #sidebar-main {
   position: fixed !important;
   left: 8px !important;
-  top: 50px !important;
-  bottom: 12px !important;
-  width: 232px !important;
+  top: 32px !important;
+  bottom: 10px !important;
+  width: 256px !important;
   z-index: 9995 !important;
   border-radius: var(--onde-radius) !important;
   border: 1px solid var(--onde-border-strong) !important;
   box-shadow: var(--onde-shadow) !important;
-  transform: translateX(-260px) !important;
+  transform: translateX(-280px) !important;
   opacity: 0 !important;
   pointer-events: none !important;
 }
 
 #main-window[onde-compact="true"][onde-sidebar-peek="true"] #sidebar-main,
-#main-window[onde-compact="true"] #sidebar-main:hover {
+#main-window[onde-compact="true"] #sidebar-main:hover,
+#main-window[onde-compact="true"] #sidebar-main:focus-within {
   transform: translateX(0) !important;
   opacity: 1 !important;
   pointer-events: auto !important;
 }
 
 #main-window[onde-compact="true"] #tabbrowser-tabbox {
-  padding: 0 8px 8px 8px !important;
+  padding: 2px 8px 8px 8px !important;
 }
 
 /* --- 8. Écran partagé entre deux onglets --- */
@@ -444,5 +552,78 @@
 }
 
 #tabbrowser-tabpanels[onde-split="true"] > .browserSidebarContainer[onde-split-active="true"] {
-  border: 2px solid var(--onde-accent) !important;
+  border-color: var(--onde-border-strong) !important;
+}
+
+/* --- 9. Palette de commandes Ctrl+K --- */
+#onde-palette-backdrop {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 100000 !important;
+  background: rgba(0, 0, 0, 0.42) !important;
+  display: none !important;
+  align-items: flex-start !important;
+  justify-content: center !important;
+  padding-top: 14vh !important;
+}
+
+#onde-palette-backdrop[data-open="true"] {
+  display: flex !important;
+}
+
+#onde-palette {
+  width: 540px !important;
+  max-width: 92vw !important;
+  border-radius: 14px !important;
+  background-color: var(--onde-bg-base) !important;
+  border: 1px solid var(--onde-border-strong) !important;
+  box-shadow: var(--onde-shadow) !important;
+  color: var(--onde-text) !important;
+  overflow: hidden !important;
+  display: flex !important;
+  flex-direction: column !important;
+}
+
+#onde-palette-input {
+  width: 100% !important;
+  box-sizing: border-box !important;
+  padding: 14px 16px !important;
+  border: none !important;
+  border-bottom: 1px solid var(--onde-border) !important;
+  background: transparent !important;
+  color: var(--onde-text) !important;
+  font-size: 14px !important;
+  outline: none !important;
+}
+
+#onde-palette-list {
+  max-height: 340px !important;
+  overflow-y: auto !important;
+  padding: 6px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 2px !important;
+}
+
+.onde-palette-item {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  padding: 9px 12px !important;
+  border-radius: 8px !important;
+  cursor: pointer !important;
+  font-size: 13px !important;
+  color: var(--onde-text) !important;
+}
+
+.onde-palette-item[data-selected="true"],
+.onde-palette-item:hover {
+  background-color: var(--onde-tab-active) !important;
+}
+
+.onde-palette-badge {
+  font-size: 11px !important;
+  color: var(--onde-text-muted) !important;
+  flex-shrink: 0 !important;
 }
