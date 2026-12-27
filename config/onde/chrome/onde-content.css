@@ -1,0 +1,50 @@
+/* Onde Browser — Style épuré de la page Nouvel onglet (about:newtab / about:home)
+ * Pas de widgets, pas de logo/wordmark en coin, uniquement une recherche sobre
+ * et les raccourcis choisis par l'utilisateur.
+ */
+
+@-moz-document url("about:newtab"), url("about:home") {
+  /* Supprimer le logo/wordmark, les widgets, la météo et les promos */
+  .logo-and-wordmark,
+  .logo-and-wordmark-wrapper,
+  .search-wrapper .logo-and-wordmark,
+  .widgets-container,
+  .widget-container,
+  .weather-wrapper,
+  .weather,
+  .promo-card,
+  .discovery-stream .ds-highlights,
+  .section-top-bar .section-title-container {
+    display: none !important;
+  }
+
+  /* Centrer proprement la recherche et les raccourcis */
+  body {
+    font-family: "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif !important;
+  }
+
+  .outer-wrapper {
+    padding-top: 12vh !important;
+  }
+
+  .search-wrapper .search-handoff-button,
+  .search-wrapper input {
+    border-radius: 14px !important;
+    box-shadow: none !important;
+  }
+
+  .top-sites-list .top-site-outer .tile {
+    border-radius: 14px !important;
+    box-shadow: none !important;
+  }
+
+  /* Bouton de personnalisation discret au survol */
+  .personalize-button {
+    opacity: 0.25 !important;
+    transition: opacity 160ms ease !important;
+  }
+
+  .personalize-button:hover {
+    opacity: 0.9 !important;
+  }
+}
