@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Nouvel onglet — Onde</title>
+  <title>Nouvel onglet</title>
   <link rel="stylesheet" href="chrome://onde/content/newtab.css" />
 </head>
 <body>
@@ -11,27 +11,11 @@
 
   <main class="onde-home">
     <header class="onde-hero">
-      <div class="onde-brand" aria-hidden="true">
-        <svg viewBox="0 0 256 256" width="38" height="38">
-          <defs>
-            <linearGradient id="obg" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="#0F172A"/>
-              <stop offset="55%" stop-color="#153E63"/>
-              <stop offset="100%" stop-color="#0EA5E9"/>
-            </linearGradient>
-          </defs>
-          <rect x="16" y="16" width="224" height="224" rx="56" fill="url(#obg)"/>
-          <path d="M 52 114 C 76 76, 108 76, 128 106 C 148 136, 180 136, 204 98"
-                fill="none" stroke="#F0F9FF" stroke-width="20" stroke-linecap="round"/>
-          <path d="M 52 154 C 76 116, 108 116, 128 146 C 148 176, 180 176, 204 138"
-                fill="none" stroke="#7DD3FC" stroke-width="18" stroke-linecap="round" opacity="0.92"/>
-        </svg>
-      </div>
       <div id="onde-clock" class="onde-clock">00:00</div>
       <div id="onde-date" class="onde-date">Onde</div>
     </header>
 
-    <section class="onde-search-section">
+    <section id="onde-search-section" class="onde-search-section">
       <form id="onde-search-form" class="onde-search-box" autocomplete="off">
         <button type="button" id="onde-engine-btn" class="onde-engine-btn" title="Changer de moteur de recherche">
           <span id="onde-engine-label">Google</span>
@@ -42,7 +26,7 @@
         <input
           id="onde-search-input"
           type="text"
-          placeholder="Rechercher ou saisir une adresse…"
+          placeholder="Rechercher…"
           autofocus
         />
         <button type="submit" class="onde-search-submit" title="Rechercher">
@@ -54,34 +38,14 @@
       </form>
       <div id="onde-engine-menu" class="onde-engine-menu" hidden></div>
     </section>
-
-    <section class="onde-shortcuts-section">
-      <div id="onde-shortcuts-grid" class="onde-shortcuts-grid"></div>
-    </section>
   </main>
 
-  <footer class="onde-footer">
-    <span><kbd>Ctrl+K</kbd> Palette</span>
-    <span class="sep">·</span>
-    <span><kbd>Ctrl+Shift+H</kbd> Graphe Obsidian</span>
-    <span class="sep">·</span>
-    <span><kbd>Ctrl+Alt+P</kbd> Personnaliser</span>
-    <span class="sep">·</span>
-    <span><kbd>Ctrl+Alt+C</kbd> Mode compact</span>
-  </footer>
-
-  <!-- Modale d'ajout de raccourci -->
-  <div id="onde-sc-backdrop" class="onde-sc-backdrop" hidden>
-    <form id="onde-sc-form" class="onde-sc-modal">
-      <h2>Ajouter un raccourci</h2>
-      <input id="onde-sc-name" type="text" placeholder="Nom (ex: Notion, EPHEC…)" required />
-      <input id="onde-sc-url" type="text" placeholder="Adresse (ex: notion.so)" required />
-      <div class="onde-sc-actions">
-        <button type="button" id="onde-sc-cancel" class="btn-ghost">Annuler</button>
-        <button type="submit" class="btn-primary">Ajouter</button>
-      </div>
-    </form>
-  </div>
+  <button type="button" id="onde-open-settings" class="onde-corner-settings" title="Paramètres d'Onde">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="3"/>
+      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+    </svg>
+  </button>
 
   <script src="chrome://onde/content/newtab.js"></script>
 </body>

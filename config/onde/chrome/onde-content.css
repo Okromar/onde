@@ -1,13 +1,15 @@
-/* Onde Browser — Style épuré de la page Nouvel onglet (about:newtab / about:home)
- * Pas de widgets, pas de logo/wordmark en coin, uniquement une recherche sobre
- * et les raccourcis choisis par l'utilisateur.
- */
+/* Onde Browser — Nettoyage complet d'about:newtab / about:home (fallback) et about:preferences */
 
 @-moz-document url("about:newtab"), url("about:home") {
-  /* Supprimer le logo/wordmark, les widgets, la météo, les promos et Add-ons for Firefox */
+  /* Supprimer les ronds violets cassés (+ / crayon), widgets, tuiles en double et logos */
   .logo-and-wordmark,
   .logo-and-wordmark-wrapper,
   .search-wrapper .logo-and-wordmark,
+  .personalize-button,
+  .customize-menu,
+  .top-sites-list,
+  .collapsible-section.top-sites,
+  section[data-section-id="topsites"],
   .widgets-container,
   .widget-container,
   .widgets-section,
@@ -18,19 +20,18 @@
   .weather-wrapper,
   .weather,
   .promo-card,
-  .discovery-stream .ds-highlights,
-  .section-top-bar .section-title-container,
-  .top-site-outer:has(a[href*="addons.mozilla.org"]) {
+  .discovery-stream,
+  .section-top-bar {
     display: none !important;
   }
 
-  /* Centrer proprement la recherche et les raccourcis */
   body {
+    background-color: #141820 !important;
     font-family: "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif !important;
   }
 
   .outer-wrapper {
-    padding-top: 12vh !important;
+    padding-top: 22vh !important;
   }
 
   .search-wrapper .search-handoff-button,
@@ -38,26 +39,10 @@
     border-radius: 14px !important;
     box-shadow: none !important;
   }
-
-  .top-sites-list .top-site-outer .tile {
-    border-radius: 14px !important;
-    box-shadow: none !important;
-  }
-
-  /* Bouton de personnalisation discret au survol */
-  .personalize-button {
-    opacity: 0.25 !important;
-    transition: opacity 160ms ease !important;
-  }
-
-  .personalize-button:hover {
-    opacity: 0.9 !important;
-  }
 }
 
-/* --- Nettoyage discret de about:preferences (Onde) --- */
+/* --- Nettoyage discret de about:preferences --- */
 @-moz-document url-prefix("about:preferences") {
-  /* Masquer le bandeau "Votre navigateur est géré par votre organisation" */
   #policies-container,
   .policies-container,
   #updateDeck,

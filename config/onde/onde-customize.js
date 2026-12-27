@@ -15,6 +15,11 @@
 
   const DEFAULT_CONFIG = {
     themeMode: "dark",          // "dark" | "light" | "auto"
+    customBgDark: "#13161c",    // couleur de fond sombre du navigateur
+    customBgLight: "#f2f4f8",   // couleur de fond clair du navigateur
+    bgTintStrength: 8,          // 0..22 (%) teinte de l'espace sur le fond
+    newtabContent: "search",    // "search" | "clock" | "blank"
+    defaultEngine: "google",
     sidebarPosition: "left",    // "left" | "right"
     sidebarWidth: 248,          // 200..340
     sidebarOpacity: 100,        // 60..100
@@ -164,6 +169,13 @@
     root.setAttribute("onde-urlbar-pos", config.urlbarPosition);
     root.setAttribute("onde-no-anim", config.animations ? "false" : "true");
 
+    const baseBg = resolvedTheme === "light"
+      ? (config.customBgLight || "#f2f4f8")
+      : (config.customBgDark || "#13161c");
+    const tintPct = typeof config.bgTintStrength === "number" ? config.bgTintStrength : 8;
+    root.style.setProperty("--onde-bg-base", baseBg);
+    root.style.setProperty("--onde-tint-strength", `${tintPct}%`);
+
     root.style.setProperty("--onde-sidebar-width", `${config.sidebarWidth}px`);
     root.style.setProperty("--onde-sidebar-alpha", `${config.sidebarOpacity}%`);
     root.style.setProperty("--onde-radius", `${config.cornerRadius}px`);
@@ -179,7 +191,6 @@
       );
     } catch {}
 
-    // Repositionner la barre d'adresse selon le choix
     if (win.OndeUI && win.OndeUI.repositionUrlbar) {
       win.OndeUI.repositionUrlbar(config.urlbarPosition);
     }
@@ -334,12 +345,30 @@
       });
       body.appendChild(makeRow("Deuxième couleur du dégradé", c2));
 
-      body.appendChild(el("div", { class: "onde-cust-sec", textContent: "Thème & Fond" }));
+      body.appendChild(el("div", { class: "onde-cust-sec", textContent: "Thème & Fond du navigateur" }));
       body.appendChild(makeRow("Thème", makeSelect(
         [["dark", "Sombre"], ["light", "Clair"], ["auto", "Automatique (selon l'heure)"]],
         config.themeMode,
-        (v) => { config.themeMode = v; saveConfig(); applyConfig(); }
+        (v) => { config.themeMode = v; saveConfig(); applyConfig(); renderPanelBody(); }
       )));
+
+      const isLightNow = resolveTheme(config.themeMode) === "light";
+      const bgPicker = el("input", {
+        type: "color",
+        value: isLightNow ? (config.customBgLight || "#f2f4f8") : (config.customBgDark || "#13161c"),
+        class: "onde-color-picker",
+      });
+      bgPicker.addEventListener("input", () => {
+        if (isLightNow) config.customBgLight = bgPicker.value;
+        else config.customBgDark = bgPicker.value;
+        saveConfig();
+        applyConfig();
+      });
+      body.appendChild(makeRow("Couleur du fond derrière", bgPicker));
+
+      body.appendChild(makeRow("Teinte de l'espace", makeSlider(0, 22, typeof config.bgTintStrength === "number" ? config.bgTintStrength : 8, "%", (n) => {
+        config.bgTintStrength = n; saveConfig(); applyConfig();
+      })));
 
       body.appendChild(makeRow("Opacité barre latérale", makeSlider(65, 100, config.sidebarOpacity, "%", (n) => {
         config.sidebarOpacity = n; saveConfig(); applyConfig();
@@ -567,6 +596,10 @@
     close,
     isOpen,
     applyConfig,
+    reloadAndApply: () => {
+      config = loadConfig();
+      applyConfig();
+    },
     toggleThemeQuick,
     getConfig: () => config,
   };
