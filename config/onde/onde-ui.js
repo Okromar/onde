@@ -118,7 +118,7 @@
       if (!compactMode) return;
       if (peekTimer) win.clearTimeout(peekTimer);
       peekTimer = win.setTimeout(() => {
-        const sb = doc.getElementById("sidebar-main");
+        const sb = doc.getElementById("onde-sidebar-shell") || doc.getElementById("sidebar-main");
         const modal = doc.getElementById("onde-ws-modal");
         const urlbar = doc.getElementById("urlbar");
         const hoveringSidebar = sb && sb.matches(":hover");
@@ -131,7 +131,7 @@
     };
 
     trigger.addEventListener("mouseenter", showPeek);
-    const sb = doc.getElementById("sidebar-main");
+    const sb = doc.getElementById("onde-sidebar-shell") || doc.getElementById("sidebar-main");
     if (sb) {
       sb.addEventListener("mouseenter", showPeek);
       sb.addEventListener("mouseleave", scheduleHidePeek);
@@ -454,14 +454,20 @@
   // 6. Montage de la barre latérale façon Zen
   // ========================================================================
   function mountZenSidebar() {
-    const sb = doc.getElementById("sidebar-main");
-    if (!sb) return;
+    const browserBox = doc.getElementById("browser");
+    if (!browserBox) return;
 
     // Slot supérieur optionnel si l'utilisateur choisit la barre d'adresse en haut / flottante
     const navBar = doc.getElementById("nav-bar");
     if (navBar && !doc.getElementById("onde-top-urlbar")) {
       const topSlot = el("div", { id: "onde-top-urlbar" });
       navBar.insertBefore(topSlot, navBar.firstChild);
+    }
+
+    let shell = doc.getElementById("onde-sidebar-shell");
+    if (!shell) {
+      shell = el("div", { id: "onde-sidebar-shell" });
+      browserBox.insertBefore(shell, browserBox.firstChild);
     }
 
     if (!doc.getElementById("onde-sidebar-top")) {
@@ -545,7 +551,16 @@
       wsHeader.appendChild(el("span", { id: "onde-ws-header-name", textContent: getActiveWorkspace().name }));
       top.appendChild(wsHeader);
 
-      sb.insertBefore(top, sb.firstChild);
+      shell.appendChild(top);
+    }
+
+    // Déplacer la barre d'onglets verticaux native au milieu de #onde-sidebar-shell
+    const nativeSidebar =
+      doc.getElementById("sidebar-main") ||
+      doc.querySelector("sidebar-main") ||
+      doc.getElementById("vertical-tabs");
+    if (nativeSidebar && nativeSidebar.parentNode !== shell) {
+      shell.appendChild(nativeSidebar);
     }
 
     if (!doc.getElementById("onde-sidebar-bottom")) {
@@ -587,7 +602,7 @@
       rightBtns.appendChild(settingsBtn);
       bottom.appendChild(dock);
       bottom.appendChild(rightBtns);
-      sb.appendChild(bottom);
+      shell.appendChild(bottom);
     }
 
     setupWorkspaceModal();
