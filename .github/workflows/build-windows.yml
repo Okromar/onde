@@ -8,9 +8,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version d'Onde (ex: 0.4.3)"
+        description: "Version d'Onde (ex: 0.5.0)"
         required: false
-        default: "0.4.3"
+        default: "0.5.0"
 
 permissions:
   contents: write
@@ -20,7 +20,7 @@ jobs:
   build-windows:
     runs-on: windows-latest
     env:
-      ONDE_VERSION: ${{ github.event.inputs.version || '0.4.3' }}
+      ONDE_VERSION: ${{ github.event.inputs.version || '0.5.0' }}
       PYTHONUTF8: "1"
 
     steps:
