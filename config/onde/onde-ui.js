@@ -14,7 +14,7 @@
   const root = doc.documentElement;
   if (!root || root.getAttribute("windowtype") !== "navigator:browser") return;
 
-  const { Services } = ChromeUtils.importESModule("resource://gre/modules/Services.sys.mjs");
+  const Services = win.Services || globalThis.Services;
   const HTML_NS = "http://www.w3.org/1999/xhtml";
   const SVG_NS = "http://www.w3.org/2000/svg";
 
