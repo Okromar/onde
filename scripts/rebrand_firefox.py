@@ -236,7 +236,9 @@ def patch_omni_ja(omni_path: Path, seven_zip: str) -> None:
             "about-logo.png": BRANDING_DIR / "about-logo.png",
             "about-logo@2x.png": BRANDING_DIR / "about-logo@2x.png",
             "about-logo.svg": BRANDING_DIR / "onde.svg",
-            "about-wordmark.svg": BRANDING_DIR / "onde.svg",
+            "firefox-logo.svg": BRANDING_DIR / "onde.svg",
+            "about-wordmark.svg": BRANDING_DIR / "onde-wordmark.svg",
+            "firefox-wordmark.svg": BRANDING_DIR / "onde-wordmark.svg",
             "icon16.png": BRANDING_DIR / "default16.png",
             "icon32.png": BRANDING_DIR / "default32.png",
             "icon48.png": BRANDING_DIR / "default48.png",
@@ -250,13 +252,19 @@ def patch_omni_ja(omni_path: Path, seven_zip: str) -> None:
             "firefox.ico": BRANDING_DIR / "onde.ico",
             "document.ico": BRANDING_DIR / "onde.ico",
         }
-        branding_sub = tmp_dir / "chrome" / "browser" / "content" / "branding"
-        if branding_sub.exists():
-            for fname, src in icon_map.items():
-                dst = branding_sub / fname
-                if dst.exists() and src.exists():
-                    shutil.copy2(src, dst)
-                    patched_files += 1
+        # Replace matching branding files across branding/ and activity-stream/
+        for candidate in tmp_dir.rglob("*"):
+            if candidate.is_file() and candidate.name in icon_map:
+                rel_posix = candidate.relative_to(tmp_dir).as_posix()
+                if (
+                    "/branding/" in rel_posix
+                    or "/activity-stream/" in rel_posix
+                    or candidate.name in ("firefox-wordmark.svg", "about-wordmark.svg", "about-logo.png", "about-logo@2x.png")
+                ):
+                    src = icon_map[candidate.name]
+                    if src.exists():
+                        shutil.copy2(src, candidate)
+                        patched_files += 1
 
         print(f"[rebrand] Patched {patched_files} branding files inside {omni_path.name}")
 
