@@ -118,6 +118,8 @@ jobs:
             if (Test-Path $uiLog) { Remove-Item $uiLog -Force }
             $env:ONDE_BOOT_LOG = $bootLog
             $env:ONDE_UI_LOG = $uiLog
+
+            # 3a) Headless page render check + onde.cfg boot check
             $proc = Start-Process -FilePath $ondeExe -ArgumentList "--headless", "--profile", $profileDir, "--screenshot", $shot, "data:text/html,<h1>Onde</h1>" -Wait -PassThru
             if ($proc.ExitCode -ne 0) { throw "onde.exe headless exited with code $($proc.ExitCode)" }
             if (-not (Test-Path $shot)) { throw "Headless screenshot was not produced" }
@@ -125,6 +127,17 @@ jobs:
             $bootText = (Get-Content $bootLog -Raw).Trim()
             Write-Host "   Boot log: $bootText"
             if ($bootText -ne "OK:css=2,modules=3") { throw "Unexpected AutoConfig boot status: $bootText" }
+
+            # 3b) Real browser.xhtml window mount check (headless without --screenshot)
+            $uiProc = Start-Process -FilePath $ondeExe -ArgumentList "--headless", "--profile", $profileDir, "about:blank" -PassThru
+            $deadline = (Get-Date).AddSeconds(20)
+            while ((Get-Date) -lt $deadline -and -not (Test-Path $uiLog)) {
+              Start-Sleep -Milliseconds 500
+            }
+            if (-not $uiProc.HasExited) {
+              Stop-Process -Id $uiProc.Id -Force -ErrorAction SilentlyContinue
+              Start-Sleep -Seconds 1
+            }
             if (-not (Test-Path $uiLog)) { throw "onde-ui.js did not execute inside browser.xhtml (ONDE_UI_LOG missing)" }
             $uiText = (Get-Content $uiLog -Raw).Trim()
             Write-Host "   UI log: $uiText"
