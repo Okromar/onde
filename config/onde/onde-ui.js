@@ -364,14 +364,6 @@
 
       dock.appendChild(pill);
     }
-
-    const addBtn = el("button", {
-      class: "onde-ws-add",
-      title: "Nouvel espace de travail",
-      textContent: "+",
-    });
-    addBtn.addEventListener("click", openWorkspaceModal);
-    dock.appendChild(addBtn);
   }
 
   let selectedModalColor = PALETTE_COLORS[0];
@@ -467,13 +459,115 @@
   }
 
   // ========================================================================
+  // 5b. Tuiles Essentiels (en haut de la barre latérale, façon Zen)
+  // ========================================================================
+  const DEFAULT_ESSENTIALS = [
+    { name: "YouTube", url: "https://www.youtube.com" },
+    { name: "GitHub", url: "https://github.com" },
+  ];
+
+  function loadEssentials() {
+    try {
+      const raw = getStrPref("onde.essentials", "");
+      if (raw) {
+        const arr = JSON.parse(raw);
+        if (Array.isArray(arr)) return arr;
+      }
+    } catch {}
+    return DEFAULT_ESSENTIALS.slice();
+  }
+
+  let essentials = loadEssentials();
+
+  function saveEssentials() {
+    setStrPref("onde.essentials", JSON.stringify(essentials));
+  }
+
+  function addCurrentTabToEssentials() {
+    if (!win.gBrowser || !win.gBrowser.selectedTab) return;
+    const tab = win.gBrowser.selectedTab;
+    const url = tab.linkedBrowser && tab.linkedBrowser.currentURI ? tab.linkedBrowser.currentURI.spec : "";
+    if (!url || url.startsWith("about:") || url.startsWith("chrome:")) return;
+    if (essentials.some((e) => e.url === url)) return;
+    essentials.push({ name: tab.label || url, url });
+    saveEssentials();
+    renderEssentials();
+  }
+
+  function renderEssentials() {
+    const grid = doc.getElementById("onde-essentials");
+    if (!grid) return;
+    grid.textContent = "";
+
+    essentials.forEach((item, idx) => {
+      const tile = el("button", {
+        class: "onde-essential-tile",
+        title: `${item.name} (clic droit pour retirer)`,
+      });
+      let domain = "";
+      try { domain = new URL(item.url).hostname; } catch {}
+      const img = el("img", {
+        class: "onde-essential-icon",
+        src: domain ? `https://www.google.com/s2/favicons?sz=64&domain=${encodeURIComponent(domain)}` : "",
+        alt: "",
+      });
+      img.addEventListener("error", () => {
+        img.remove();
+        tile.textContent = (item.name || "?").charAt(0).toUpperCase();
+      });
+      tile.appendChild(img);
+
+      tile.addEventListener("click", () => {
+        if (!win.gBrowser) return;
+        // Si un onglet a déjà cette URL, on l'active ; sinon on l'ouvre
+        const existing = Array.from(win.gBrowser.tabs).find(
+          (t) => t.linkedBrowser && t.linkedBrowser.currentURI && t.linkedBrowser.currentURI.spec.startsWith(item.url)
+        );
+        if (existing) {
+          if (existing.dataset.ondeWorkspace && existing.dataset.ondeWorkspace !== activeWorkspaceId) {
+            switchWorkspace(existing.dataset.ondeWorkspace);
+          }
+          win.gBrowser.selectedTab = existing;
+        } else {
+          win.gBrowser.selectedTab = win.gBrowser.addTrustedTab(item.url);
+        }
+      });
+
+      tile.addEventListener("contextmenu", (ev) => {
+        ev.preventDefault();
+        essentials.splice(idx, 1);
+        saveEssentials();
+        renderEssentials();
+      });
+
+      grid.appendChild(tile);
+    });
+  }
+
+  function clearWorkspaceTabs() {
+    if (!win.gBrowser) return;
+    const toClose = Array.from(win.gBrowser.tabs).filter(
+      (t) =>
+        t.dataset.ondeWorkspace === activeWorkspaceId &&
+        !t.pinned &&
+        !t.closing
+    );
+    if (toClose.length === 0) return;
+    const fresh = win.gBrowser.addTrustedTab("about:newtab");
+    fresh.dataset.ondeWorkspace = activeWorkspaceId;
+    win.gBrowser.selectedTab = fresh;
+    for (const t of toClose) {
+      try { win.gBrowser.removeTab(t); } catch {}
+    }
+  }
+
+  // ========================================================================
   // 6. Montage de la barre latérale façon Zen
   // ========================================================================
   function mountZenSidebar() {
     const browserBox = doc.getElementById("browser");
     if (!browserBox) return;
 
-    // Slot supérieur optionnel si l'utilisateur choisit la barre d'adresse en haut / flottante
     const navBar = doc.getElementById("nav-bar");
     if (navBar && !doc.getElementById("onde-top-urlbar")) {
       const topSlot = el("div", { id: "onde-top-urlbar" });
@@ -497,7 +591,6 @@
         if (node) navLeft.appendChild(node);
       }
 
-      // Bouton Arbre / Graphe d'historique Obsidian
       const graphBtn = el("button", {
         id: "onde-graph-btn",
         class: "onde-icon-btn",
@@ -566,15 +659,42 @@
       if (urlbarContainer) urlWrap.appendChild(urlbarContainer);
       top.appendChild(urlWrap);
 
+      // Grille d'Essentiels façon Zen
+      const essentialsGrid = el("div", { id: "onde-essentials" });
+      top.appendChild(essentialsGrid);
+
+      // Nom de l'espace actif + bouton épingler aux Essentiels
       const wsHeader = el("div", { id: "onde-ws-header" });
-      wsHeader.appendChild(el("span", { id: "onde-ws-header-dot" }));
-      wsHeader.appendChild(el("span", { id: "onde-ws-header-name", textContent: getActiveWorkspace().name }));
+      const wsLeft = el("div", { style: "display:flex;align-items:center;gap:7px;min-width:0;" });
+      wsLeft.appendChild(el("span", { id: "onde-ws-header-dot" }));
+      wsLeft.appendChild(el("span", { id: "onde-ws-header-name", textContent: getActiveWorkspace().name }));
+      const pinEssBtn = el("button", {
+        id: "onde-pin-essential-btn",
+        class: "onde-mini-text-btn",
+        title: "Ajouter l'onglet actif aux Essentiels",
+        textContent: "+ Essentiel",
+      });
+      pinEssBtn.addEventListener("click", addCurrentTabToEssentials);
+      wsHeader.appendChild(wsLeft);
+      wsHeader.appendChild(pinEssBtn);
       top.appendChild(wsHeader);
+
+      // Ligne de séparation fine + bouton "Effacer" façon Zen
+      const divider = el("div", { id: "onde-tabs-divider" });
+      divider.appendChild(el("span", { class: "onde-divider-line" }));
+      const clearBtn = el("button", {
+        id: "onde-clear-tabs-btn",
+        class: "onde-mini-text-btn",
+        title: "Fermer tous les onglets non épinglés de cet espace",
+        textContent: "Effacer",
+      });
+      clearBtn.addEventListener("click", clearWorkspaceTabs);
+      divider.appendChild(clearBtn);
+      top.appendChild(divider);
 
       shell.appendChild(top);
     }
 
-    // Déplacer la barre d'onglets verticaux native au milieu de #onde-sidebar-shell
     const nativeSidebar =
       doc.getElementById("sidebar-main") ||
       doc.querySelector("sidebar-main") ||
@@ -583,12 +703,12 @@
       shell.appendChild(nativeSidebar);
     }
 
+    // Barre inférieure équilibrée façon Zen : [Personnaliser + Paramètres] — [Espaces] — [+]
     if (!doc.getElementById("onde-sidebar-bottom")) {
       const bottom = el("div", { id: "onde-sidebar-bottom" });
+      const leftBtns = el("div", { style: "display:inline-flex;align-items:center;gap:2px;" });
       const dock = el("div", { id: "onde-ws-dock" });
-      const rightBtns = el("div", { style: "display:inline-flex;align-items:center;gap:2px;" });
 
-      // Bouton Panneau de personnalisation
       const styleBtn = el("button", {
         id: "onde-customize-btn",
         class: "onde-icon-btn",
@@ -618,14 +738,25 @@
         else if (win.gBrowser) win.gBrowser.selectedTab = win.gBrowser.addTrustedTab("about:preferences");
       });
 
-      rightBtns.appendChild(styleBtn);
-      rightBtns.appendChild(settingsBtn);
+      const addWsBtn = el("button", {
+        id: "onde-ws-add-right",
+        class: "onde-icon-btn",
+        title: "Nouvel espace de travail",
+        textContent: "+",
+      });
+      addWsBtn.style.fontSize = "17px";
+      addWsBtn.addEventListener("click", openWorkspaceModal);
+
+      leftBtns.appendChild(styleBtn);
+      leftBtns.appendChild(settingsBtn);
+      bottom.appendChild(leftBtns);
       bottom.appendChild(dock);
-      bottom.appendChild(rightBtns);
+      bottom.appendChild(addWsBtn);
       shell.appendChild(bottom);
     }
 
     setupWorkspaceModal();
+    renderEssentials();
     renderWorkspaceDock();
   }
 

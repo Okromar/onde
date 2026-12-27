@@ -124,7 +124,7 @@
 
       let css = "";
       if (config.newtabBgType === "aurora") {
-        css = `@-moz-document url("about:newtab"), url("about:home") {
+        css = `@-moz-document url("about:newtab"), url("about:home"), url("chrome://onde/content/newtab.html") {
           @keyframes ondeAurora {
             0% { background-position: 0% 50%; }
             50% { background-position: 100% 50%; }
@@ -138,7 +138,7 @@
         }`;
       } else if (config.newtabBgType === "image" && config.newtabBgImage.trim()) {
         const safeUrl = config.newtabBgImage.trim().replace(/["'()\\]/g, "");
-        css = `@-moz-document url("about:newtab"), url("about:home") {
+        css = `@-moz-document url("about:newtab"), url("about:home"), url("chrome://onde/content/newtab.html") {
           body {
             background-image: url("${safeUrl}") !important;
             background-size: cover !important;

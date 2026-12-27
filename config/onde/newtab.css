@@ -1,0 +1,385 @@
+/* Onde Browser — Page de garde / Nouvel onglet custom */
+
+:root {
+  --bg: #111318;
+  --surface: rgba(255, 255, 255, 0.055);
+  --surface-hover: rgba(255, 255, 255, 0.10);
+  --border: rgba(255, 255, 255, 0.09);
+  --border-focus: rgba(56, 189, 248, 0.55);
+  --text: #f1f5f9;
+  --muted: #94a3b8;
+  --accent: #38bdf8;
+  --shadow: 0 12px 36px rgba(0, 0, 0, 0.35);
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #f4f5f7;
+    --surface: rgba(255, 255, 255, 0.82);
+    --surface-hover: #ffffff;
+    --border: rgba(15, 23, 42, 0.09);
+    --border-focus: rgba(37, 99, 235, 0.45);
+    --text: #0f172a;
+    --muted: #64748b;
+    --accent: #2563eb;
+    --shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+  }
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  height: 100%;
+  background-color: var(--bg);
+  color: var(--text);
+  font-family: "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
+.ambient-glow {
+  position: fixed;
+  inset: -20%;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 24%, color-mix(in srgb, var(--accent) 13%, transparent), transparent 55%);
+  z-index: 0;
+}
+
+.onde-home {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 30px;
+  padding: 24px 24px 68px 24px;
+}
+
+.onde-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  user-select: none;
+}
+
+.onde-brand {
+  margin-bottom: 6px;
+  opacity: 0.92;
+}
+
+.onde-clock {
+  font-size: clamp(44px, 7vw, 68px);
+  font-weight: 300;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+
+.onde-date {
+  font-size: 14px;
+  color: var(--muted);
+  letter-spacing: 0.01em;
+}
+
+/* Barre de recherche */
+.onde-search-section {
+  position: relative;
+  width: min(620px, 92vw);
+}
+
+.onde-search-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px 6px 10px;
+  border-radius: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(18px);
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+
+.onde-search-box:focus-within {
+  border-color: var(--border-focus);
+  background: var(--surface-hover);
+}
+
+.onde-engine-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: none;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 140ms ease;
+}
+
+.onde-engine-btn:hover {
+  background: var(--surface-hover);
+}
+
+#onde-search-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font-size: 15px;
+  padding: 8px 4px;
+  outline: none;
+}
+
+#onde-search-input::placeholder {
+  color: var(--muted);
+}
+
+.onde-search-submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.onde-search-submit:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.onde-engine-menu {
+  position: absolute;
+  top: 56px;
+  left: 8px;
+  min-width: 170px;
+  padding: 6px;
+  border-radius: 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  z-index: 20;
+}
+
+.onde-engine-menu[hidden] {
+  display: none;
+}
+
+.onde-engine-opt {
+  text-align: left;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.onde-engine-opt:hover,
+.onde-engine-opt[data-active="true"] {
+  background: var(--surface-hover);
+}
+
+/* Raccourcis choisis par l'utilisateur */
+.onde-shortcuts-section {
+  width: min(640px, 92vw);
+}
+
+.onde-shortcuts-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+}
+
+.onde-sc-card {
+  position: relative;
+  width: 90px;
+  padding: 12px 8px 10px 8px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  text-decoration: none;
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: transform 140ms ease, background-color 140ms ease, border-color 140ms ease;
+}
+
+.onde-sc-card:hover {
+  transform: translateY(-2px);
+  background: var(--surface-hover);
+}
+
+.onde-sc-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--surface);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  font-weight: 600;
+  overflow: hidden;
+}
+
+.onde-sc-icon img {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+}
+
+.onde-sc-title {
+  font-size: 12px;
+  color: var(--muted);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.onde-sc-del {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  border: none;
+  background: rgba(0, 0, 0, 0.45);
+  color: #fff;
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.onde-sc-card:hover .onde-sc-del {
+  opacity: 1;
+}
+
+.onde-sc-add {
+  border-style: dashed;
+  background: transparent;
+}
+
+/* Pied de page discret */
+.onde-footer {
+  position: fixed;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--muted);
+  opacity: 0.72;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.onde-footer kbd {
+  font-family: inherit;
+  font-size: 11px;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+
+/* Modale ajout de raccourci */
+.onde-sc-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.onde-sc-backdrop[hidden] {
+  display: none;
+}
+
+.onde-sc-modal {
+  width: 320px;
+  padding: 20px;
+  border-radius: 16px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.onde-sc-modal h2 {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.onde-sc-modal input {
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 13px;
+  outline: none;
+}
+
+.onde-sc-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.btn-ghost, .btn-primary {
+  padding: 7px 14px;
+  border-radius: 9px;
+  font-size: 13px;
+  cursor: pointer;
+  border: 1px solid var(--border);
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--text);
+}
+
+.btn-primary {
+  background: var(--accent);
+  border-color: transparent;
+  color: #0b1120;
+  font-weight: 600;
+}

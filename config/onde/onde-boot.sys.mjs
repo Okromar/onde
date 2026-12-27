@@ -2,6 +2,11 @@
 // Reste actif pendant toute la durée de vie d'Onde et injecte nos scripts UI
 // dans chaque fenêtre navigateur (chrome://browser/content/browser.xhtml).
 
+try {
+  const { AboutNewTab } = ChromeUtils.importESModule("resource:///modules/AboutNewTab.sys.mjs");
+  AboutNewTab.newTabURL = "chrome://onde/content/newtab.html";
+} catch {}
+
 const MODULE_URIS = [
   "chrome://onde/content/onde-history-graph.js",
   "chrome://onde/content/onde-customize.js",
