@@ -1229,3 +1229,109 @@ sidebar-main::part(tools-and-extensions) {
   font-size: 12px !important;
   outline: none !important;
 }
+
+/* ==========================================================================
+ * Onde v0.6.0 — Barre latérale Zen (Essentiels, Effacer, carte onglet actif)
+ * ========================================================================== */
+
+/* Grille d'Essentiels (2 colonnes de tuiles arrondies façon Zen) */
+#onde-essentials {
+  display: grid !important;
+  grid-template-columns: repeat(2, 1fr) !important;
+  gap: 8px !important;
+  margin-top: 4px !important;
+}
+
+.onde-essential-tile {
+  appearance: none !important;
+  height: 44px !important;
+  border-radius: 11px !important;
+  border: none !important;
+  background-color: var(--onde-surface) !important;
+  color: var(--onde-text) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  transition: background-color 140ms ease, transform 120ms ease !important;
+}
+
+.onde-essential-tile:hover {
+  background-color: var(--onde-surface-hover) !important;
+  transform: translateY(-1px) !important;
+}
+
+.onde-essential-icon {
+  width: 20px !important;
+  height: 20px !important;
+  object-fit: contain !important;
+  border-radius: 4px !important;
+}
+
+/* En-tête d'espace sobre (casse naturelle comme Zen) */
+#onde-ws-header {
+  justify-content: space-between !important;
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  color: var(--onde-text) !important;
+  padding: 6px 4px 2px 4px !important;
+}
+
+.onde-mini-text-btn {
+  appearance: none !important;
+  border: none !important;
+  background: transparent !important;
+  color: var(--onde-text-muted) !important;
+  font-size: 11px !important;
+  padding: 2px 6px !important;
+  border-radius: 6px !important;
+  cursor: pointer !important;
+  opacity: 0.72 !important;
+  transition: opacity 140ms ease, background-color 140ms ease, color 140ms ease !important;
+}
+
+.onde-mini-text-btn:hover {
+  opacity: 1 !important;
+  background-color: var(--onde-surface-hover) !important;
+  color: var(--onde-text) !important;
+}
+
+/* Ligne de séparation fine + "Effacer" */
+#onde-tabs-divider {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  padding: 0 2px !important;
+  margin-bottom: 2px !important;
+}
+
+.onde-divider-line {
+  flex: 1 1 auto !important;
+  height: 1px !important;
+  background-color: var(--onde-border) !important;
+}
+
+/* Carte d'onglet actif en relief doux façon Zen */
+#vertical-tabs .tabbrowser-tab[selected="true"] .tab-background {
+  background-color: var(--onde-tab-active) !important;
+  border-radius: 10px !important;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.14) !important;
+}
+
+#main-window[onde-theme="light"] #vertical-tabs .tabbrowser-tab[selected="true"] .tab-background {
+  background-color: #ffffff !important;
+  box-shadow: 0 1px 5px rgba(15, 23, 42, 0.10) !important;
+}
+
+/* Barre inférieure équilibrée */
+#onde-sidebar-bottom {
+  justify-content: space-between !important;
+  padding-top: 8px !important;
+}
+
+#onde-ws-dock {
+  justify-content: center !important;
+  flex: 1 1 auto !important;
+}
