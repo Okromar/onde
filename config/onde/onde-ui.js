@@ -824,13 +824,21 @@
   };
 
   try {
-    // S'assurer que la barre latérale d'onglets verticaux est bien dépliée
+    // S'assurer que la barre latérale d'onglets verticaux est bien dépliée (titres visibles)
     try {
-      if (win.SidebarController && win.SidebarController.updateUIState) {
-        win.SidebarController.updateUIState({ launcherExpanded: true });
+      if (win.SidebarController) {
+        if (win.SidebarController.updateUIState) {
+          win.SidebarController.updateUIState({ launcherExpanded: true, sidebarExpanded: true });
+        }
+        if (win.SidebarController.sidebarMain) {
+          win.SidebarController.sidebarMain.expanded = true;
+        }
       }
-      const sbEl = doc.getElementById("sidebar-main");
-      if (sbEl) sbEl.setAttribute("expanded", "true");
+      const sbEl = doc.getElementById("sidebar-main") || doc.querySelector("sidebar-main");
+      if (sbEl) {
+        sbEl.setAttribute("expanded", "true");
+        if ("expanded" in sbEl) sbEl.expanded = true;
+      }
     } catch {}
 
     mountZenSidebar();

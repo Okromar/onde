@@ -1,7 +1,7 @@
 ; Onde Browser — Installateur Windows (Inno Setup 6)
 
 #ifndef MyAppVersion
-  #define MyAppVersion "0.4.2"
+  #define MyAppVersion "0.4.3"
 #endif
 
 #ifndef SourceDir
