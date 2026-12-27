@@ -94,7 +94,6 @@ def patch_application_ini(app_dir: Path) -> None:
         out.append(line)
 
     if not has_remoting:
-        # Insert RemotingName=onde right after Name=Onde
         for idx, line in enumerate(out):
             if line == "Name=Onde":
                 out.insert(idx + 1, "RemotingName=onde")
@@ -105,7 +104,6 @@ def patch_application_ini(app_dir: Path) -> None:
 
 
 def replace_visual_elements_and_icons(app_dir: Path) -> None:
-    # VisualElements PNGs
     ve_dir = app_dir / "browser" / "VisualElements"
     if ve_dir.exists():
         mapping = {
@@ -118,7 +116,6 @@ def replace_visual_elements_and_icons(app_dir: Path) -> None:
                 shutil.copy2(src, dst)
                 print(f"[rebrand] Replaced browser/VisualElements/{target_name}")
 
-    # Default window icon
     icon_dir = app_dir / "browser" / "chrome" / "icons" / "default"
     icon_dir.mkdir(parents=True, exist_ok=True)
     shutil.copy2(BRANDING_DIR / "onde.ico", icon_dir / "default.ico")
@@ -167,6 +164,51 @@ def patch_brand_properties(path: Path) -> None:
     path.write_text(text, encoding="utf-8")
 
 
+def extract_omni_ja(omni_path: Path, dst_dir: Path, seven_zip: str) -> None:
+    """Extract Mozilla's optimized omni.ja using unzip, 7z, or Python zipfile."""
+    errors = []
+
+    # 1) Try unzip (Git Bash's unzip handles Mozilla's optimized omni.ja reliably)
+    unzip_candidates = [
+        shutil.which("unzip"),
+        r"C:\Program Files\Git\usr\bin\unzip.exe",
+    ]
+    for unzip_bin in unzip_candidates:
+        if unzip_bin and Path(unzip_bin).exists():
+            res = subprocess.run(
+                [unzip_bin, "-q", "-o", str(omni_path), "-d", str(dst_dir)],
+                capture_output=True,
+                text=True,
+            )
+            if any(dst_dir.iterdir()):
+                print(f"[rebrand] Extracted {omni_path.name} with {unzip_bin} (exit {res.returncode})")
+                return
+            errors.append(f"unzip ({unzip_bin}) exit={res.returncode}: {res.stderr.strip()}")
+
+    # 2) Try 7z
+    res = subprocess.run(
+        [seven_zip, "x", "-y", f"-o{dst_dir}", str(omni_path)],
+        capture_output=True,
+        text=True,
+    )
+    if any(dst_dir.iterdir()):
+        print(f"[rebrand] Extracted {omni_path.name} with {seven_zip} (exit {res.returncode})")
+        return
+    errors.append(f"7z ({seven_zip}) exit={res.returncode}: {res.stdout.strip()} {res.stderr.strip()}")
+
+    # 3) Fallback to Python zipfile
+    try:
+        with zipfile.ZipFile(omni_path, "r") as zf:
+            zf.extractall(dst_dir)
+        if any(dst_dir.iterdir()):
+            print(f"[rebrand] Extracted {omni_path.name} with Python zipfile")
+            return
+    except Exception as exc:
+        errors.append(f"zipfile: {exc}")
+
+    raise RuntimeError(f"Failed to extract {omni_path}:\n" + "\n".join(errors))
+
+
 def patch_omni_ja(omni_path: Path, seven_zip: str) -> None:
     if not omni_path.exists():
         print(f"[rebrand] Skipping missing {omni_path}")
@@ -174,22 +216,12 @@ def patch_omni_ja(omni_path: Path, seven_zip: str) -> None:
 
     print(f"[rebrand] Patching {omni_path}...")
     with tempfile.TemporaryDirectory(prefix="onde_omni_") as tmp:
-        tmp_dir = Path(tmp)
-        # 7-Zip extracts Mozilla's optimized omni.ja cleanly
-        res = subprocess.run(
-            [seven_zip, "x", "-y", f"-o{tmp_dir}", str(omni_path)],
-            capture_output=True,
-            text=True,
-        )
-        # 7z may exit with code 1 (warnings about extra bytes in Mozilla omni.ja) while still extracting cleanly
-        if res.returncode not in (0, 1):
-            print(res.stdout)
-            print(res.stderr)
-            raise RuntimeError(f"7z failed extracting {omni_path} (exit {res.returncode})")
+        tmp_dir = Path(tmp) / "extracted"
+        tmp_dir.mkdir(parents=True, exist_ok=True)
+        extract_omni_ja(omni_path, tmp_dir, seven_zip)
 
         patched_files = 0
 
-        # Patch brand.ftl, brand.dtd, brand.properties
         for p in tmp_dir.rglob("brand.ftl"):
             patch_brand_ftl(p)
             patched_files += 1
@@ -200,7 +232,6 @@ def patch_omni_ja(omni_path: Path, seven_zip: str) -> None:
             patch_brand_properties(p)
             patched_files += 1
 
-        # Replace branding images inside omni.ja
         icon_map = {
             "about-logo.png": BRANDING_DIR / "about-logo.png",
             "about-logo@2x.png": BRANDING_DIR / "about-logo@2x.png",
@@ -229,15 +260,16 @@ def patch_omni_ja(omni_path: Path, seven_zip: str) -> None:
 
         print(f"[rebrand] Patched {patched_files} branding files inside {omni_path.name}")
 
-        # Repack as uncompressed ZIP (ZIP_STORED) so Gecko can mmap directly without corruption
-        repacked = tmp_dir.parent / "omni_repacked.ja"
+        repacked = Path(tmp) / "omni_repacked.ja"
         with zipfile.ZipFile(repacked, "w", compression=zipfile.ZIP_STORED) as zf:
             for file_path in sorted(tmp_dir.rglob("*")):
                 if file_path.is_file():
                     arcname = file_path.relative_to(tmp_dir).as_posix()
                     zf.write(file_path, arcname)
 
-        shutil.move(str(repacked), str(omni_path))
+        os.chmod(omni_path, 0o666)
+        omni_path.unlink()
+        shutil.copy2(repacked, omni_path)
         print(f"[rebrand] Repacked {omni_path} ({omni_path.stat().st_size / (1024*1024):.1f} MB)")
 
 
@@ -252,7 +284,6 @@ def install_config_files(app_dir: Path) -> None:
             shutil.copy2(src, dst)
             print(f"[rebrand] Installed config {rel.as_posix()}")
 
-    # Touch .purgecaches so Firefox reloads patched omni.ja cleanly
     (app_dir / "browser" / ".purgecaches").touch()
 
 
@@ -269,9 +300,13 @@ def patch_exe_resources(onde_exe: Path, rcedit: str, version: str) -> None:
         "--set-version-string", "CompanyName", "Onde",
         "--set-version-string", "InternalName", "Onde",
         "--set-version-string", "OriginalFilename", "onde.exe",
-        "--set-version-string", "LegalCopyright", "Onde Browser (basé sur Mozilla Gecko / MPL-2.0)",
+        "--set-version-string", "LegalCopyright", "Onde Browser (Mozilla Gecko / MPL-2.0)",
     ]
-    subprocess.run(cmd, check=True)
+    res = subprocess.run(cmd, capture_output=True, text=True)
+    if res.returncode != 0:
+        print(f"[rebrand] rcedit stdout: {res.stdout}")
+        print(f"[rebrand] rcedit stderr: {res.stderr}")
+        raise RuntimeError(f"rcedit failed with exit code {res.returncode}")
     print(f"[rebrand] Patched PE resources on {onde_exe.name}")
 
 

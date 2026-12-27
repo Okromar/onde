@@ -14,12 +14,14 @@ on:
 
 permissions:
   contents: write
+  pull-requests: write
 
 jobs:
   build-windows:
     runs-on: windows-latest
     env:
       ONDE_VERSION: ${{ github.event.inputs.version || '0.1.0' }}
+      PYTHONUTF8: "1"
 
     steps:
       - name: Checkout repository
@@ -58,7 +60,8 @@ jobs:
             --app-dir build/onde-app `
             --version "$env:ONDE_VERSION.0" `
             --seven-zip 7z `
-            --rcedit build/rcedit-x64.exe
+            --rcedit build/rcedit-x64.exe 2>&1 | Tee-Object -FilePath build/ci.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Build Onde-Setup.exe with Inno Setup
         shell: pwsh
@@ -67,7 +70,8 @@ jobs:
           if (-not (Test-Path $iscc)) {
             choco install innosetup -y --no-progress
           }
-          & $iscc "/DMyAppVersion=$env:ONDE_VERSION" "/DSourceDir=..\build\onde-app" installer\onde.iss
+          & $iscc "/DMyAppVersion=$env:ONDE_VERSION" "/DSourceDir=..\build\onde-app" installer\onde.iss 2>&1 | Tee-Object -FilePath build/ci.log -Append
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           if (-not (Test-Path "dist\Onde-Setup.exe")) {
             throw "dist\Onde-Setup.exe was not generated"
           }
@@ -76,47 +80,64 @@ jobs:
       - name: Smoke test installer, shortcuts, uninstall entry, and Gecko launch
         shell: pwsh
         run: |
-          Write-Host "1) Installing Onde silently..."
-          $p = Start-Process -FilePath (Resolve-Path "dist\Onde-Setup.exe") -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait -PassThru
-          if ($p.ExitCode -ne 0) { throw "Installer exited with code $($p.ExitCode)" }
+          $ErrorActionPreference = "Stop"
+          try {
+            Write-Host "1) Installing Onde silently..."
+            $p = Start-Process -FilePath (Resolve-Path "dist\Onde-Setup.exe") -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait -PassThru
+            if ($p.ExitCode -ne 0) { throw "Installer exited with code $($p.ExitCode)" }
 
-          $installDir = Join-Path $env:LOCALAPPDATA "Programs\Onde"
-          $ondeExe = Join-Path $installDir "onde.exe"
-          if (-not (Test-Path $ondeExe)) { throw "onde.exe not found at $ondeExe" }
-          Write-Host "   OK: Installed at $ondeExe"
+            $installDir = Join-Path $env:LOCALAPPDATA "Programs\Onde"
+            $ondeExe = Join-Path $installDir "onde.exe"
+            if (-not (Test-Path $ondeExe)) { throw "onde.exe not found at $ondeExe" }
+            Write-Host "   OK: Installed at $ondeExe"
 
-          $desktopLink = Join-Path ([Environment]::GetFolderPath("Desktop")) "Onde.lnk"
-          $startMenuLink = Join-Path ([Environment]::GetFolderPath("Programs")) "Onde.lnk"
-          if (-not (Test-Path $desktopLink)) { throw "Desktop shortcut missing: $desktopLink" }
-          if (-not (Test-Path $startMenuLink)) { throw "Start Menu shortcut missing: $startMenuLink" }
-          Write-Host "   OK: Desktop and Start Menu shortcuts created"
+            $desktopLink = Join-Path ([Environment]::GetFolderPath("Desktop")) "Onde.lnk"
+            $startMenuLink = Join-Path ([Environment]::GetFolderPath("Programs")) "Onde.lnk"
+            if (-not (Test-Path $desktopLink)) { throw "Desktop shortcut missing: $desktopLink" }
+            if (-not (Test-Path $startMenuLink)) { throw "Start Menu shortcut missing: $startMenuLink" }
+            Write-Host "   OK: Desktop and Start Menu shortcuts created"
 
-          $uninstKey = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{9B7D4E21-6C53-4A9F-B1E2-8F0A5D3C7E19}_is1"
-          if (-not (Test-Path $uninstKey)) { throw "Windows Uninstall registry entry missing" }
-          $dispName = (Get-ItemProperty $uninstKey).DisplayName
-          if ($dispName -ne "Onde") { throw "Unexpected Uninstall DisplayName: $dispName" }
-          Write-Host "   OK: Windows Settings uninstall entry registered ($dispName)"
+            $uninstKey = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\{9B7D4E21-6C53-4A9F-B1E2-8F0A5D3C7E19}_is1"
+            if (-not (Test-Path $uninstKey)) { throw "Windows Uninstall registry entry missing" }
+            $dispName = (Get-ItemProperty $uninstKey).DisplayName
+            if ($dispName -ne "Onde") { throw "Unexpected Uninstall DisplayName: $dispName" }
+            Write-Host "   OK: Windows Settings uninstall entry registered ($dispName)"
 
-          Write-Host "2) Verifying PE metadata..."
-          $vi = (Get-Item $ondeExe).VersionInfo
-          Write-Host "   ProductName=$($vi.ProductName) FileDescription=$($vi.FileDescription)"
-          if ($vi.ProductName -ne "Onde") { throw "ProductName is not Onde" }
+            Write-Host "2) Verifying PE metadata..."
+            $vi = (Get-Item $ondeExe).VersionInfo
+            Write-Host "   ProductName=$($vi.ProductName) FileDescription=$($vi.FileDescription)"
+            if ($vi.ProductName -ne "Onde") { throw "ProductName is not Onde" }
 
-          Write-Host "3) Testing Gecko startup (headless render)..."
-          $profileDir = Join-Path $env:TEMP "onde-smoke-profile"
-          New-Item -ItemType Directory -Force -Path $profileDir | Out-Null
-          $shot = Join-Path $env:TEMP "onde-smoke.png"
-          $proc = Start-Process -FilePath $ondeExe -ArgumentList "--headless", "--profile", $profileDir, "--screenshot", $shot, "data:text/html,<h1>Onde</h1>" -Wait -PassThru
-          if ($proc.ExitCode -ne 0) { throw "onde.exe headless exited with code $($proc.ExitCode)" }
-          if (-not (Test-Path $shot)) { throw "Headless screenshot was not produced" }
-          Write-Host "   OK: Gecko started, loaded patched omni.ja + AutoConfig, and rendered page ($( (Get-Item $shot).Length ) bytes)"
+            Write-Host "3) Testing Gecko startup (headless render)..."
+            $profileDir = Join-Path $env:TEMP "onde-smoke-profile"
+            New-Item -ItemType Directory -Force -Path $profileDir | Out-Null
+            $shot = Join-Path $env:TEMP "onde-smoke.png"
+            $proc = Start-Process -FilePath $ondeExe -ArgumentList "--headless", "--profile", $profileDir, "--screenshot", $shot, "data:text/html,<h1>Onde</h1>" -Wait -PassThru
+            if ($proc.ExitCode -ne 0) { throw "onde.exe headless exited with code $($proc.ExitCode)" }
+            if (-not (Test-Path $shot)) { throw "Headless screenshot was not produced" }
+            Write-Host "   OK: Gecko started, loaded patched omni.ja + AutoConfig, and rendered page ($( (Get-Item $shot).Length ) bytes)"
 
-          Write-Host "4) Testing uninstaller..."
-          $uninst = Join-Path $installDir "unins000.exe"
-          $u = Start-Process -FilePath $uninst -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait -PassThru
-          if ($u.ExitCode -ne 0) { throw "Uninstaller exited with code $($u.ExitCode)" }
-          if (Test-Path $ondeExe) { throw "onde.exe still exists after uninstall" }
-          Write-Host "   OK: Uninstaller cleanly removed Onde"
+            Write-Host "4) Testing uninstaller..."
+            $uninst = Join-Path $installDir "unins000.exe"
+            $u = Start-Process -FilePath $uninst -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait -PassThru
+            if ($u.ExitCode -ne 0) { throw "Uninstaller exited with code $($u.ExitCode)" }
+            if (Test-Path $ondeExe) { throw "onde.exe still exists after uninstall" }
+            Write-Host "   OK: Uninstaller cleanly removed Onde"
+          } catch {
+            $_ | Out-String | Add-Content -Path build/ci.log
+            throw
+          }
+
+      - name: Post failure diagnostics to PR
+        if: failure() && github.event_name == 'pull_request'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if (Test-Path build/ci.log) {
+            $tail = (Get-Content build/ci.log -Tail 60) -join "`n"
+            gh pr comment ${{ github.event.pull_request.number }} --body "Build log tail:`n``````text`n$tail`n``````"
+          }
 
       - name: Upload Onde-Setup.exe artifact
         uses: actions/upload-artifact@v4
