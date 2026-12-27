@@ -8,9 +8,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version d'Onde (ex: 0.4.0)"
+        description: "Version d'Onde (ex: 0.4.1)"
         required: false
-        default: "0.4.0"
+        default: "0.4.1"
 
 permissions:
   contents: write
@@ -20,7 +20,7 @@ jobs:
   build-windows:
     runs-on: windows-latest
     env:
-      ONDE_VERSION: ${{ github.event.inputs.version || '0.4.0' }}
+      ONDE_VERSION: ${{ github.event.inputs.version || '0.4.1' }}
       PYTHONUTF8: "1"
 
     steps:
@@ -108,14 +108,21 @@ jobs:
             Write-Host "   ProductName=$($vi.ProductName) FileDescription=$($vi.FileDescription)"
             if ($vi.ProductName -ne "Onde") { throw "ProductName is not Onde" }
 
-            Write-Host "3) Testing Gecko startup (headless render)..."
+            Write-Host "3) Testing Gecko startup (headless render + AutoConfig CSS/JS boot)..."
             $profileDir = Join-Path $env:TEMP "onde-smoke-profile"
             New-Item -ItemType Directory -Force -Path $profileDir | Out-Null
             $shot = Join-Path $env:TEMP "onde-smoke.png"
+            $bootLog = Join-Path $env:TEMP "onde-boot.log"
+            if (Test-Path $bootLog) { Remove-Item $bootLog -Force }
+            $env:ONDE_BOOT_LOG = $bootLog
             $proc = Start-Process -FilePath $ondeExe -ArgumentList "--headless", "--profile", $profileDir, "--screenshot", $shot, "data:text/html,<h1>Onde</h1>" -Wait -PassThru
             if ($proc.ExitCode -ne 0) { throw "onde.exe headless exited with code $($proc.ExitCode)" }
             if (-not (Test-Path $shot)) { throw "Headless screenshot was not produced" }
-            Write-Host "   OK: Gecko started, loaded patched omni.ja + AutoConfig, and rendered page ($( (Get-Item $shot).Length ) bytes)"
+            if (-not (Test-Path $bootLog)) { throw "onde.cfg did not write ONDE_BOOT_LOG" }
+            $bootText = (Get-Content $bootLog -Raw).Trim()
+            Write-Host "   Boot log: $bootText"
+            if ($bootText -ne "OK:css=2,modules=3") { throw "Unexpected AutoConfig boot status: $bootText" }
+            Write-Host "   OK: Gecko started, loaded 2 CSS sheets + 3 JS modules, and rendered page ($( (Get-Item $shot).Length ) bytes)"
 
             Write-Host "4) Testing uninstaller..."
             $uninst = Join-Path $installDir "unins000.exe"
