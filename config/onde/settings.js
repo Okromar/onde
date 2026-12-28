@@ -1,15 +1,13 @@
-// Onde Browser — Logique de la page Paramètres d'Onde (settings.html)
+// Onde Browser v0.8.0 — Logique de la page Paramètres d'Onde (settings.html)
 
 (function () {
   const Services = window.Services || globalThis.Services;
   if (!Services || !Services.prefs) return;
 
   const PRESETS = [
-    { name: "Zen Océan", accent: "#38bdf8", bgDark: "#13161c", themeMode: "dark", tint: 8 },
-    { name: "Obsidian Nuit", accent: "#a855f7", bgDark: "#111018", themeMode: "dark", tint: 9 },
-    { name: "Ardoise Pure", accent: "#64748b", bgDark: "#0f1115", themeMode: "dark", tint: 5 },
-    { name: "Forêt Calme", accent: "#10b981", bgDark: "#101715", themeMode: "dark", tint: 8 },
-    { name: "Sable Clair", accent: "#2563eb", bgLight: "#f3f4f6", themeMode: "light", tint: 5 },
+    { name: "Zen Classique", accent: "#2b2a2a", themeMode: "classic" },
+    { name: "Zen Nuit", accent: "#38bdf8", themeMode: "dark" },
+    { name: "Sable Clair", accent: "#2563eb", themeMode: "light" },
   ];
 
   function getTopBrowserWin() {
@@ -46,7 +44,7 @@
         if (Array.isArray(list) && list.length) return list;
       }
     } catch {}
-    return [{ id: "principal", name: "Principal", emoji: "", color: "#38bdf8", gradient: false, color2: "#6366f1" }];
+    return [{ id: "principal", name: "Principal", emoji: "", color: "#2b2a2a", gradient: false, color2: "#626262" }];
   }
 
   function saveWorkspaces(list) {
@@ -56,38 +54,24 @@
     } else {
       Services.prefs.setStringPref("onde.workspaces", JSON.stringify(list));
     }
-    syncLocalTheme(loadCfg());
   }
 
   function syncLocalTheme(cfg) {
-    let theme = cfg.themeMode || "dark";
+    let theme = cfg.themeMode || "classic";
     if (theme === "auto") {
       const h = new Date().getHours();
       theme = h >= 7 && h < 19 ? "light" : "dark";
     }
-    document.documentElement.setAttribute("data-theme", theme);
-    document.documentElement.style.setProperty(
-      "--bg-base",
-      theme === "light" ? (cfg.customBgLight || "#f2f4f8") : (cfg.customBgDark || "#13161c")
-    );
-    document.documentElement.style.setProperty("--tint", `${typeof cfg.bgTintStrength === "number" ? cfg.bgTintStrength : 8}%`);
-
-    const list = loadWorkspaces();
-    let activeId = "";
-    try { activeId = Services.prefs.getStringPref("onde.activeWorkspace", ""); } catch {}
-    const ws = list.find((w) => w.id === activeId) || list[0];
-    if (ws && ws.color) document.documentElement.style.setProperty("--accent", ws.color);
+    document.documentElement.setAttribute("data-theme", theme === "light" ? "light" : "dark");
+    document.documentElement.style.setProperty("--bg-base", theme === "light" ? "#f2f4f8" : "#1b1b1b");
+    document.documentElement.style.setProperty("--tint", "0%");
+    document.documentElement.style.setProperty("--accent", "#d9d7d5");
   }
 
   const cfg = loadCfg();
   syncLocalTheme(cfg);
 
-  // Contrôles
   const elTheme = document.getElementById("s-theme");
-  const elBgDark = document.getElementById("s-bg-dark");
-  const elBgLight = document.getElementById("s-bg-light");
-  const elTint = document.getElementById("s-tint");
-  const elTintVal = document.getElementById("s-tint-val");
   const elCompact = document.getElementById("s-compact");
   const elPos = document.getElementById("s-pos");
   const elWidth = document.getElementById("s-width");
@@ -98,29 +82,18 @@
   const elEngine = document.getElementById("s-engine");
   const elSleep = document.getElementById("s-sleep");
 
-  elTheme.value = cfg.themeMode || "dark";
-  elBgDark.value = cfg.customBgDark || "#13161c";
-  elBgLight.value = cfg.customBgLight || "#f2f4f8";
-  elTint.value = String(typeof cfg.bgTintStrength === "number" ? cfg.bgTintStrength : 8);
-  elTintVal.textContent = `${elTint.value}%`;
+  elTheme.value = cfg.themeMode || "classic";
   try { elCompact.checked = Services.prefs.getBoolPref("onde.compactMode", false); } catch {}
   elPos.value = cfg.sidebarPosition || "left";
-  elWidth.value = String(cfg.sidebarWidth || 248);
+  elWidth.value = String(cfg.sidebarWidth || 240);
   elWidthVal.textContent = `${elWidth.value}px`;
-  elRadius.value = String(typeof cfg.cornerRadius === "number" ? cfg.cornerRadius : 12);
+  elRadius.value = String(typeof cfg.cornerRadius === "number" ? cfg.cornerRadius : 8);
   elRadiusVal.textContent = `${elRadius.value}px`;
-  elNtContent.value = cfg.newtabContent || "search";
+  elNtContent.value = cfg.newtabContent === "blank" ? "blank" : "search";
   elEngine.value = cfg.defaultEngine || "google";
   elSleep.checked = !!cfg.tabSleepEnabled;
 
   elTheme.addEventListener("change", () => saveCfg({ themeMode: elTheme.value }));
-  elBgDark.addEventListener("input", () => saveCfg({ customBgDark: elBgDark.value }));
-  elBgLight.addEventListener("input", () => saveCfg({ customBgLight: elBgLight.value }));
-  elTint.addEventListener("input", () => {
-    const n = parseInt(elTint.value, 10) || 0;
-    elTintVal.textContent = `${n}%`;
-    saveCfg({ bgTintStrength: n });
-  });
   elCompact.addEventListener("change", () => {
     const bwin = getTopBrowserWin();
     if (bwin && bwin.OndeUI && bwin.OndeUI.setCompactMode) {
@@ -131,7 +104,7 @@
   });
   elPos.addEventListener("change", () => saveCfg({ sidebarPosition: elPos.value }));
   elWidth.addEventListener("input", () => {
-    const n = parseInt(elWidth.value, 10) || 248;
+    const n = parseInt(elWidth.value, 10) || 240;
     elWidthVal.textContent = `${n}px`;
     saveCfg({ sidebarWidth: n });
   });
@@ -144,7 +117,6 @@
   elEngine.addEventListener("change", () => saveCfg({ defaultEngine: elEngine.value }));
   elSleep.addEventListener("change", () => saveCfg({ tabSleepEnabled: elSleep.checked }));
 
-  // Presets
   const presetsWrap = document.getElementById("s-presets");
   for (const p of PRESETS) {
     const b = document.createElement("button");
@@ -152,7 +124,7 @@
     b.className = "preset";
     const sw = document.createElement("span");
     sw.className = "swatch";
-    sw.style.backgroundColor = p.accent;
+    sw.style.backgroundColor = p.themeMode === "classic" ? "#aba7a4" : p.accent;
     const lbl = document.createElement("span");
     lbl.style.fontSize = "13px";
     lbl.style.fontWeight = "600";
@@ -160,21 +132,16 @@
     b.appendChild(sw);
     b.appendChild(lbl);
     b.addEventListener("click", () => {
-      const patch = { themeMode: p.themeMode, bgTintStrength: p.tint };
-      if (p.bgDark) { patch.customBgDark = p.bgDark; elBgDark.value = p.bgDark; }
-      if (p.bgLight) { patch.customBgLight = p.bgLight; elBgLight.value = p.bgLight; }
       elTheme.value = p.themeMode;
-      elTint.value = String(p.tint);
-      elTintVal.textContent = `${p.tint}%`;
-      saveCfg(patch);
-      const bwin = getTopBrowserWin();
-      if (bwin && bwin.OndeUI) bwin.OndeUI.updateActiveWorkspace({ color: p.accent });
-      renderWorkspaces();
+      saveCfg({ themeMode: p.themeMode, sidebarWidth: 240, cornerRadius: 8, frameMargin: 6, tabHeight: 36 });
+      elWidth.value = "240";
+      elWidthVal.textContent = "240px";
+      elRadius.value = "8";
+      elRadiusVal.textContent = "8px";
     });
     presetsWrap.appendChild(b);
   }
 
-  // Gestion des espaces de travail créés par l'utilisateur
   const wsListEl = document.getElementById("s-ws-list");
   function renderWorkspaces() {
     wsListEl.textContent = "";
@@ -185,7 +152,7 @@
 
       const col = document.createElement("input");
       col.type = "color";
-      col.value = ws.color || "#38bdf8";
+      col.value = ws.color || "#2b2a2a";
       col.addEventListener("input", () => {
         list[idx].color = col.value;
         saveWorkspaces(list);
@@ -234,7 +201,7 @@
 
   document.getElementById("s-ws-add").addEventListener("click", () => {
     const list = loadWorkspaces();
-    const colors = ["#8b5cf6", "#10b981", "#f59e0b", "#f43f5e", "#ec4899", "#38bdf8"];
+    const colors = ["#38bdf8", "#8b5cf6", "#10b981", "#f59e0b", "#f43f5e", "#2b2a2a"];
     const nextCol = colors[list.length % colors.length];
     list.push({
       id: "ws-" + Date.now(),
@@ -242,7 +209,7 @@
       emoji: "",
       color: nextCol,
       gradient: false,
-      color2: "#6366f1",
+      color2: "#626262",
     });
     saveWorkspaces(list);
     renderWorkspaces();

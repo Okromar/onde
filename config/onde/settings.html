@@ -158,25 +158,11 @@
       <div class="row">
         <div>Thème d'Onde<small>S'applique à la barre latérale, au cadre et aux pages</small></div>
         <select id="s-theme">
+          <option value="classic">Zen Classique (#aba7a4 / #a39e9b)</option>
           <option value="dark">Sombre</option>
           <option value="light">Clair</option>
           <option value="auto">Automatique selon l'heure</option>
         </select>
-      </div>
-      <div class="row">
-        <div>Couleur du fond sombre<small>Couleur de base derrière la barre latérale et le cadre</small></div>
-        <input type="color" id="s-bg-dark" value="#13161c" />
-      </div>
-      <div class="row">
-        <div>Couleur du fond clair<small>Couleur de base en thème clair</small></div>
-        <input type="color" id="s-bg-light" value="#f2f4f8" />
-      </div>
-      <div class="row">
-        <div>Teinte de l'espace sur le fond<small>Intensité de la couleur d'espace sur la barre et le Nouvel onglet</small></div>
-        <div style="display:flex;align-items:center;gap:8px;">
-          <input type="range" id="s-tint" min="0" max="22" value="8" />
-          <span id="s-tint-val" style="min-width:34px;font-size:12px;color:var(--muted);">8%</span>
-        </div>
       </div>
       <div class="presets" id="s-presets"></div>
     </section>
@@ -197,27 +183,26 @@
       <div class="row">
         <div>Largeur de la barre latérale</div>
         <div style="display:flex;align-items:center;gap:8px;">
-          <input type="range" id="s-width" min="210" max="340" value="248" />
-          <span id="s-width-val" style="min-width:40px;font-size:12px;color:var(--muted);">248px</span>
+          <input type="range" id="s-width" min="200" max="320" value="240" />
+          <span id="s-width-val" style="min-width:40px;font-size:12px;color:var(--muted);">240px</span>
         </div>
       </div>
       <div class="row">
         <div>Arrondi des coins de la page</div>
         <div style="display:flex;align-items:center;gap:8px;">
-          <input type="range" id="s-radius" min="0" max="22" value="12" />
-          <span id="s-radius-val" style="min-width:40px;font-size:12px;color:var(--muted);">12px</span>
+          <input type="range" id="s-radius" min="0" max="20" value="8" />
+          <span id="s-radius-val" style="min-width:40px;font-size:12px;color:var(--muted);">8px</span>
         </div>
       </div>
     </section>
 
     <section class="card">
-      <h2>Page Nouvel onglet & Recherche</h2>
+      <h2>Page d'accueil & Recherche</h2>
       <div class="row">
-        <div>Contenu de la page Nouvel onglet</div>
+        <div>Contenu de la page d'accueil</div>
         <select id="s-newtab-content">
-          <option value="search">Horloge + Barre de recherche</option>
-          <option value="clock">Horloge seule</option>
-          <option value="blank">Page totalement vide</option>
+          <option value="search">Logo Onde + Barre de recherche</option>
+          <option value="blank">Fond 6 couches seul</option>
         </select>
       </div>
       <div class="row">
