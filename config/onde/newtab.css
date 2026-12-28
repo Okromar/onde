@@ -1,27 +1,17 @@
-/* Onde Browser — Page Nouvel onglet minimaliste, teintée par la couleur de l'espace actif */
+/* Onde Browser v0.8.0 — Page d'accueil Zen classique (aucune ombre, aucun dégradé) */
 
 :root {
-  --accent: #38bdf8;
-  --bg-base: #13161c;
-  --tint: 8%;
-  --bg: color-mix(in srgb, var(--accent) var(--tint), var(--bg-base));
-  --surface: color-mix(in srgb, var(--accent) 10%, rgba(255, 255, 255, 0.06));
-  --surface-hover: color-mix(in srgb, var(--accent) 16%, rgba(255, 255, 255, 0.10));
-  --border: rgba(255, 255, 255, 0.10);
-  --text: #f1f5f9;
-  --muted: #94a3b8;
-  --shadow: 0 14px 38px rgba(0, 0, 0, 0.32);
-}
-
-:root[data-theme="light"] {
-  --bg-base: #f2f4f8;
-  --bg: color-mix(in srgb, var(--accent) var(--tint), var(--bg-base));
-  --surface: rgba(255, 255, 255, 0.82);
-  --surface-hover: #ffffff;
-  --border: rgba(15, 23, 42, 0.10);
-  --text: #0f172a;
-  --muted: #64748b;
-  --shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
+  --chrome: #aba7a4;
+  --sidebar: #a39e9b;
+  --tab-active: #d9d7d5;
+  --text: #2b2a2a;
+  --field-dark: #252428;
+  --bg-dark: #1b1b1b;
+  --toolbar-h: 38px;
+  --sidebar-w: 240px;
+  --tab-h: 36px;
+  --gap: 6px;
+  --radius: 8px;
 }
 
 * {
@@ -30,63 +20,72 @@
   padding: 0;
 }
 
-html, body {
+html,
+body {
+  width: 100%;
   height: 100%;
-  background-color: var(--bg);
-  color: var(--text);
+  background-color: var(--bg-dark);
   font-family: "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
   overflow: hidden;
-  transition: background-color 220ms ease, color 160ms ease;
 }
 
-.ambient-glow {
+.onde-bg-svg {
   position: fixed;
-  inset: -20%;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
   pointer-events: none;
-  background: radial-gradient(
-    circle at 50% 26%,
-    color-mix(in srgb, var(--accent) 15%, transparent),
-    transparent 56%
-  );
   z-index: 0;
 }
 
 .onde-home {
   position: relative;
   z-index: 1;
+  width: 100%;
   height: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 28px;
-  padding: 24px 24px 64px 24px;
 }
 
-.onde-hero {
-  display: flex;
-  flex-direction: column;
+/* Logo centré à environ 23 % de la hauteur du contenu */
+.onde-brand {
+  position: absolute;
+  top: 23%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 14px;
   user-select: none;
 }
 
-.onde-clock {
-  font-size: clamp(46px, 7vw, 72px);
-  font-weight: 300;
-  letter-spacing: -0.035em;
-  line-height: 1.04;
+.onde-brand-icon {
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
 }
 
-.onde-date {
-  font-size: 14px;
-  color: var(--muted);
+.onde-brand-word {
+  font-size: 50px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: #ffffff;
 }
 
+/* Recherche centrée à environ 36 % de la hauteur : min(850px, 60%) × 52 px, rayon 26 */
 .onde-search-section {
-  position: relative;
-  width: min(560px, 90vw);
+  position: absolute;
+  top: 36%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(850px, 60%);
+}
+
+@media (max-width: 640px) {
+  .onde-search-section {
+    width: min(850px, 88%);
+  }
 }
 
 .onde-search-section[hidden] {
@@ -96,133 +95,33 @@ html, body {
 .onde-search-box {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 6px 8px 6px 10px;
-  border-radius: 15px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow);
-  backdrop-filter: blur(16px);
-  transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
-}
-
-.onde-search-box:focus-within {
-  border-color: color-mix(in srgb, var(--accent) 65%, transparent);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent), var(--shadow);
-  background: var(--surface-hover);
-}
-
-.onde-engine-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 6px 10px;
-  border-radius: 10px;
+  width: 100%;
+  height: 52px;
+  padding: 0 20px 0 18px;
+  border-radius: 26px;
+  background-color: var(--field-dark);
   border: none;
-  background: color-mix(in srgb, var(--accent) 16%, transparent);
-  color: var(--text);
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-  flex-shrink: 0;
-  transition: background-color 140ms ease;
+  box-shadow: none;
 }
 
-.onde-engine-btn:hover {
-  background: color-mix(in srgb, var(--accent) 26%, transparent);
+.onde-google-logo {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
 }
 
 #onde-search-input {
   flex: 1 1 auto;
   min-width: 0;
+  height: 100%;
   border: none;
   background: transparent;
-  color: var(--text);
+  color: #f3f3f4;
   font-size: 15px;
-  padding: 8px 4px;
+  padding: 0 0 0 14px;
   outline: none;
 }
 
 #onde-search-input::placeholder {
-  color: var(--muted);
-}
-
-.onde-search-submit {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  border: none;
-  background: transparent;
-  color: var(--muted);
-  cursor: pointer;
-  transition: background-color 140ms ease, color 140ms ease;
-}
-
-.onde-search-submit:hover {
-  background: color-mix(in srgb, var(--accent) 20%, transparent);
-  color: var(--accent);
-}
-
-.onde-engine-menu {
-  position: absolute;
-  top: 54px;
-  left: 8px;
-  min-width: 168px;
-  padding: 6px;
-  border-radius: 12px;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow);
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  z-index: 20;
-}
-
-.onde-engine-menu[hidden] {
-  display: none;
-}
-
-.onde-engine-opt {
-  text-align: left;
-  padding: 8px 10px;
-  border: none;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--text);
-  font-size: 13px;
-  cursor: pointer;
-}
-
-.onde-engine-opt:hover,
-.onde-engine-opt[data-active="true"] {
-  background: color-mix(in srgb, var(--accent) 20%, transparent);
-}
-
-.onde-corner-settings {
-  position: fixed;
-  right: 18px;
-  bottom: 18px;
-  z-index: 10;
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--muted);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  opacity: 0.45;
-  transition: opacity 150ms ease, color 150ms ease, border-color 150ms ease;
-}
-
-.onde-corner-settings:hover {
-  opacity: 1;
-  color: var(--accent);
-  border-color: color-mix(in srgb, var(--accent) 50%, transparent);
+  color: rgba(243, 243, 244, 0.56);
 }
