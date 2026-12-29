@@ -1,11 +1,11 @@
-// Onde Browser v0.8.0 — Interface « Zen classique »
-// - Barre du haut (38 px) de gauche à droite : accueil, barre latérale, historique,
-//   téléchargements, réglages, nouvel onglet, retour, avancer, recharger,
-//   adresse (tout l'espace restant), menu, boutons de fenêtre (— □ ×).
-//   Icônes de 16 px dans des zones cliquables de 30 px.
-// - Barre latérale (240 px) : épinglés, dossiers, séparateur « Effacer »,
-//   onglets temporaires (36 px, rayon 8 px, ligne entière active), et en bas les espaces et le « + ».
-// - Historique intégré directement dans la barre latérale (même largeur 240 px que les onglets).
+// Onde Browser v0.9.0 — Contrôleur principal « Brume & Marée »
+// 1. Palette flottante Ctrl+T & Ctrl+L (~750 px, 5 suggestions avec vrais favicons couleur)
+// 2. Menu du site à droite de la barre d'adresse (partager, capture, favori, extensions, sécurité, autorisations, zoom, cookies)
+// 3. Barre latérale 240 px (épinglés, dossiers & sous-dossiers, séparateur Effacer, onglets + "+ Nouvel onglet" juste dessous, bas = Bibliothèque + Espaces + "+")
+// 4. Bibliothèque Ctrl+H (chrome://onde/content/library.html)
+// 5. Espaces OKLCH dérivés sur tout le navigateur (API complète multi-colonnes + glisser-déposer)
+// 6. Jeu d'icônes SVG Onde 16 px / trait 1,5 px partout
+// 10. Barre d'outils personnalisable par glisser-déposer (réserve, débordement, restaurer par défaut)
 
 (function initOndeUI(win) {
   if (!win || win.__ondeInitialized) return;
@@ -17,18 +17,42 @@
 
   const Services = win.Services || globalThis.Services;
   const HTML_NS = "http://www.w3.org/1999/xhtml";
-  const SVG_NS = "http://www.w3.org/2000/svg";
 
   const ONDE_NEWTAB_URL = "chrome://onde/content/newtab.html";
   const ONDE_SETTINGS_URL = "chrome://onde/content/settings.html";
+  const ONDE_LIBRARY_URL = "chrome://onde/content/library.html";
 
   const DEFAULT_WORKSPACES = [
-    { id: "principal", name: "Principal", emoji: "", color: "#2b2a2a", gradient: false, color2: "#626262" },
+    { id: "principal", name: "Céladon", icon: "onde", emoji: "", color: "#0d9488" },
   ];
 
-  const PALETTE_COLORS = [
-    "#2b2a2a", "#38bdf8", "#8b5cf6", "#10b981",
-    "#f59e0b", "#f43f5e", "#14b8a6", "#6366f1",
+  const WORKSPACE_SWATCHES = [
+    "#0d9488", "#0284c7", "#4f46e5", "#059669",
+    "#d97706", "#e11d48", "#64748b", "#0f766e",
+  ];
+
+  const WORKSPACE_ICONS = ["onde", "compass", "droplet", "sun", "moon", "folder"];
+
+  const DEFAULT_TOOLBAR_LAYOUT = {
+    left: ["home", "sidebar", "library", "back", "forward", "reload"],
+    right: ["newtab", "downloads", "spaces", "settings"],
+    overflow: [],
+  };
+
+  const ALL_TOOLBAR_ITEMS = [
+    { id: "home", label: "Accueil", icon: "home" },
+    { id: "sidebar", label: "Barre latérale", icon: "sidebar" },
+    { id: "library", label: "Bibliothèque", icon: "library" },
+    { id: "back", label: "Retour", icon: "back" },
+    { id: "forward", label: "Avancer", icon: "forward" },
+    { id: "reload", label: "Recharger", icon: "reload" },
+    { id: "newtab", label: "Nouvel onglet", icon: "plus" },
+    { id: "downloads", label: "Téléchargements", icon: "downloads" },
+    { id: "spaces", label: "Espaces", icon: "spaces" },
+    { id: "splitH", label: "Écran partagé", icon: "splitH" },
+    { id: "screenshot", label: "Capture", icon: "screenshot" },
+    { id: "extensions", label: "Extensions", icon: "extension" },
+    { id: "settings", label: "Paramètres", icon: "settings" },
   ];
 
   function getStrPref(name, fallback) {
@@ -53,26 +77,18 @@
     return node;
   }
 
-  function svgIcon(shapes, size = 16) {
-    const svg = doc.createElementNS(SVG_NS, "svg");
-    svg.setAttribute("width", String(size));
-    svg.setAttribute("height", String(size));
-    svg.setAttribute("viewBox", "0 0 24 24");
-    svg.setAttribute("fill", "none");
-    svg.setAttribute("stroke", "currentColor");
-    svg.setAttribute("stroke-width", "1.9");
-    svg.setAttribute("stroke-linecap", "round");
-    svg.setAttribute("stroke-linejoin", "round");
-    for (const [tag, attrs] of shapes) {
-      const s = doc.createElementNS(SVG_NS, tag);
-      for (const [k, v] of Object.entries(attrs)) s.setAttribute(k, v);
-      svg.appendChild(s);
-    }
-    return svg;
+  function icon(name, size = 16) {
+    if (win.OndeIcons) return win.OndeIcons.svgForDoc(doc, name, size);
+    return el("span", { textContent: "•" });
+  }
+
+  function favNode(url, explicitImg = "") {
+    if (win.OndeIcons) return win.OndeIcons.faviconForDoc(doc, url, explicitImg);
+    return icon("globe", 16);
   }
 
   // ========================================================================
-  // 1. Mode Compact / Masquage de la barre latérale (revient au survol du bord)
+  // 1. Mode Compact (barre latérale masquée, revient au survol du bord)
   // ========================================================================
   let compactMode = getBoolPref("onde.compactMode", false);
   let peekTimer = null;
@@ -81,7 +97,7 @@
     compactMode = !!enabled;
     root.setAttribute("onde-compact", compactMode ? "true" : "false");
     setBoolPref("onde.compactMode", compactMode);
-    const btn = doc.getElementById("onde-compact-btn");
+    const btn = doc.getElementById("onde-tbtn-sidebar");
     if (btn) btn.setAttribute("data-active", compactMode ? "false" : "true");
     if (!compactMode) root.removeAttribute("onde-sidebar-peek");
   }
@@ -101,13 +117,12 @@
       const sb = doc.getElementById("onde-sidebar-shell");
       const wsModal = doc.getElementById("onde-ws-modal");
       const folderModal = doc.getElementById("onde-folder-modal");
-      const hoveringSidebar = sb && sb.matches(":hover");
-      const wsOpen = wsModal && wsModal.getAttribute("data-open") === "true";
-      const folderOpen = folderModal && folderModal.getAttribute("data-open") === "true";
-      return !hoveringSidebar && !wsOpen && !folderOpen;
+      return !(sb && sb.matches(":hover")) &&
+             !(wsModal && wsModal.getAttribute("data-open") === "true") &&
+             !(folderModal && folderModal.getAttribute("data-open") === "true");
     };
 
-    const scheduleHidePeek = (delay = 200) => {
+    const scheduleHidePeek = (delay = 180) => {
       if (!compactMode) return;
       if (peekTimer) win.clearTimeout(peekTimer);
       peekTimer = win.setTimeout(() => {
@@ -119,17 +134,13 @@
 
     win.addEventListener("mousemove", (ev) => {
       if (!compactMode) return;
-      // Ne pas déclencher pendant qu'on survole la barre haute de 38 px
-      if (ev.clientY < 38 && root.getAttribute("onde-sidebar-peek") !== "true") return;
+      if (ev.clientY < 44 && root.getAttribute("onde-sidebar-peek") !== "true") return;
       const isRight = root.getAttribute("onde-sidebar-pos") === "right";
-      const distFromEdge = isRight ? (win.innerWidth - ev.clientX) : ev.clientX;
-      if (distFromEdge <= 12) {
-        showPeek();
-      } else if (root.getAttribute("onde-sidebar-peek") === "true") {
+      const dist = isRight ? (win.innerWidth - ev.clientX) : ev.clientX;
+      if (dist <= 12) showPeek();
+      else if (root.getAttribute("onde-sidebar-peek") === "true") {
         const sbWidth = (doc.getElementById("onde-sidebar-shell")?.offsetWidth || 240) + 24;
-        if (distFromEdge > sbWidth && canClosePeek()) {
-          scheduleHidePeek(160);
-        }
+        if (dist > sbWidth && canClosePeek()) scheduleHidePeek(160);
       }
     }, { passive: true });
 
@@ -141,7 +152,7 @@
   }
 
   // ========================================================================
-  // 2. Écran partagé entre deux onglets (Split Screen)
+  // 2. Écran partagé entre deux onglets
   // ========================================================================
   let splitTabs = null;
   let splitDirection = "horizontal";
@@ -152,20 +163,11 @@
     return id ? doc.getElementById(id) : null;
   }
 
-  function updateSplitFocusHighlight() {
-    if (!splitTabs || !win.gBrowser) return;
-    const active = win.gBrowser.selectedTab;
-    for (const t of splitTabs) {
-      const panel = getTabPanel(t);
-      if (panel) panel.setAttribute("onde-split-active", t === active ? "true" : "false");
-    }
-  }
-
   function clearSplitScreen() {
-    const panelsContainer = doc.getElementById("tabbrowser-tabpanels");
-    if (panelsContainer) {
-      panelsContainer.removeAttribute("onde-split");
-      panelsContainer.removeAttribute("onde-split-dir");
+    const pc = doc.getElementById("tabbrowser-tabpanels");
+    if (pc) {
+      pc.removeAttribute("onde-split");
+      pc.removeAttribute("onde-split-dir");
     }
     if (splitTabs) {
       for (const t of splitTabs) {
@@ -178,6 +180,8 @@
       }
     }
     splitTabs = null;
+    const btn = doc.getElementById("onde-tbtn-splitH");
+    if (btn) btn.removeAttribute("data-active");
   }
 
   function toggleSplitScreen(direction = "horizontal") {
@@ -198,7 +202,6 @@
     );
     const tabA = win.gBrowser.selectedTab;
     let tabB = visibleTabs.find((t) => t !== tabA);
-
     if (!tabB) {
       tabB = win.gBrowser.addTrustedTab(ONDE_NEWTAB_URL, { inBackground: true });
       tabB.dataset.ondeWorkspace = activeWorkspaceId;
@@ -206,35 +209,22 @@
 
     const panelA = getTabPanel(tabA);
     const panelB = getTabPanel(tabB);
-    const panelsContainer = doc.getElementById("tabbrowser-tabpanels");
-    if (!panelA || !panelB || !panelsContainer) return;
+    const pc = doc.getElementById("tabbrowser-tabpanels");
+    if (!panelA || !panelB || !pc) return;
 
     splitTabs = [tabA, tabB];
     splitDirection = direction === "vertical" ? "vertical" : "horizontal";
-    panelsContainer.setAttribute("onde-split", "true");
-    panelsContainer.setAttribute("onde-split-dir", splitDirection);
+    pc.setAttribute("onde-split", "true");
+    pc.setAttribute("onde-split-dir", splitDirection);
     panelA.setAttribute("onde-split-pane", "left");
     panelB.setAttribute("onde-split-pane", "right");
-    tabA.setAttribute("onde-split-tab", "true");
-    tabB.setAttribute("onde-split-tab", "true");
 
-    for (const [pane, tab] of [[panelA, tabA], [panelB, tabB]]) {
-      if (!pane.__ondeSplitListener) {
-        pane.__ondeSplitListener = true;
-        pane.addEventListener("mousedown", () => {
-          if (splitTabs && splitTabs.includes(tab) && win.gBrowser.selectedTab !== tab) {
-            win.gBrowser.selectedTab = tab;
-            updateSplitFocusHighlight();
-          }
-        }, true);
-      }
-    }
-
-    updateSplitFocusHighlight();
+    const btn = doc.getElementById("onde-tbtn-splitH");
+    if (btn) btn.setAttribute("data-active", "true");
   }
 
   // ========================================================================
-  // 3. Espaces de travail (en bas de la barre latérale + « + »)
+  // 3. Espaces de travail & Dérivation OKLCH sur tout le navigateur (Point 5)
   // ========================================================================
   function loadWorkspaces() {
     try {
@@ -261,16 +251,20 @@
     return workspaces.find((w) => w.id === activeWorkspaceId) || workspaces[0];
   }
 
-  function applyWorkspaceTheme(ws) {
-    root.style.setProperty("--onde-accent", ws.color || "#2b2a2a");
-    root.style.setProperty("--onde-accent2", ws.color2 || "#626262");
-    root.setAttribute("onde-gradient", ws.gradient ? "true" : "false");
+  function reapplyWorkspaceHue() {
+    const ws = getActiveWorkspace();
+    const cfg = win.OndeCustomizer ? win.OndeCustomizer.getConfig() : {};
+    const targetHex = cfg.accentOverride || ws.color || "#0d9488";
+    if (win.OndeIcons) {
+      const { h, cScale } = win.OndeIcons.hexToOklchHue(targetHex);
+      root.style.setProperty("--space-h", String(h));
+      root.style.setProperty("--space-c", String(cScale));
+    }
   }
 
   function applyWorkspaceFilter(ensureTab = true) {
     if (!win.gBrowser) return;
-    const ws = getActiveWorkspace();
-    applyWorkspaceTheme(ws);
+    reapplyWorkspaceHue();
 
     const allTabs = Array.from(win.gBrowser.tabs);
     const wsTabs = [];
@@ -304,6 +298,7 @@
   }
 
   function switchWorkspace(wsId) {
+    if (!workspaces.some((w) => w.id === wsId)) return;
     if (wsId === activeWorkspaceId) return;
     if (splitTabs) clearSplitScreen();
     activeWorkspaceId = wsId;
@@ -315,8 +310,44 @@
     const ws = getActiveWorkspace();
     Object.assign(ws, patch);
     saveWorkspaces(workspaces);
-    applyWorkspaceTheme(ws);
+    reapplyWorkspaceHue();
     renderWorkspaceDock();
+  }
+
+  function updateWorkspaceById(wsId, patch) {
+    const ws = workspaces.find((w) => w.id === wsId);
+    if (!ws) return;
+    Object.assign(ws, patch);
+    saveWorkspaces(workspaces);
+    reapplyWorkspaceHue();
+    renderWorkspaceDock();
+  }
+
+  function createWorkspace({ name, color = "#0d9488", iconName = "onde", emoji = "" }) {
+    const id = "ws-" + Date.now();
+    const ws = { id, name: name || `Espace ${workspaces.length + 1}`, icon: iconName, emoji, color };
+    workspaces.push(ws);
+    saveWorkspaces(workspaces);
+    renderWorkspaceDock();
+    return ws;
+  }
+
+  function deleteWorkspace(wsId) {
+    if (workspaces.length <= 1) return;
+    const fallback = workspaces.find((w) => w.id !== wsId);
+    if (!fallback) return;
+    if (win.gBrowser) {
+      for (const t of win.gBrowser.tabs) {
+        if (t.dataset.ondeWorkspace === wsId) t.dataset.ondeWorkspace = fallback.id;
+      }
+    }
+    workspaces = workspaces.filter((w) => w.id !== wsId);
+    saveWorkspaces(workspaces);
+    if (activeWorkspaceId === wsId) {
+      activeWorkspaceId = fallback.id;
+      setStrPref("onde.activeWorkspace", activeWorkspaceId);
+    }
+    applyWorkspaceFilter(true);
   }
 
   function renderWorkspaceDock() {
@@ -327,87 +358,84 @@
     for (const ws of workspaces) {
       const pill = el("button", {
         class: "onde-ws-pill",
-        title: `${ws.emoji ? ws.emoji + " " : ""}${ws.name}${workspaces.length > 1 ? " (clic droit pour supprimer)" : ""}`,
+        title: `${ws.name}${workspaces.length > 1 ? " (clic droit : vue Espaces)" : ""}`,
         "data-active": ws.id === activeWorkspaceId ? "true" : "false",
       });
       if (ws.emoji) {
         pill.appendChild(el("span", { textContent: ws.emoji, style: "font-size:13px;line-height:1;" }));
       } else {
-        const dot = el("span", { class: "onde-ws-dot" });
-        dot.style.background = ws.gradient && ws.color2
-          ? `linear-gradient(135deg, ${ws.color}, ${ws.color2})`
-          : (ws.color || "#2b2a2a");
-        pill.appendChild(dot);
+        pill.appendChild(icon(ws.icon || "onde", 16));
       }
 
       pill.addEventListener("click", () => switchWorkspace(ws.id));
       pill.addEventListener("contextmenu", (ev) => {
         ev.preventDefault();
-        if (workspaces.length <= 1) return;
-        const fallbackId = workspaces.find((w) => w.id !== ws.id).id;
-        if (win.gBrowser) {
-          for (const t of win.gBrowser.tabs) {
-            if (t.dataset.ondeWorkspace === ws.id) t.dataset.ondeWorkspace = fallbackId;
-          }
-        }
-        workspaces = workspaces.filter((w) => w.id !== ws.id);
-        saveWorkspaces(workspaces);
-        if (activeWorkspaceId === ws.id) {
-          activeWorkspaceId = fallbackId;
-          setStrPref("onde.activeWorkspace", activeWorkspaceId);
-        }
-        applyWorkspaceFilter(true);
+        openOndeLibrary("spaces");
       });
-
       dock.appendChild(pill);
     }
   }
 
-  let selectedModalColor = PALETTE_COLORS[0];
+  let selectedModalColor = WORKSPACE_SWATCHES[0];
+  let selectedModalIcon = WORKSPACE_ICONS[0];
 
   function setupWorkspaceModal() {
     if (doc.getElementById("onde-ws-modal")) return;
     const modal = el("div", { id: "onde-ws-modal" });
-    modal.appendChild(el("div", { textContent: "Nouvel espace", style: "font-weight:600;font-size:13px;" }));
+    modal.appendChild(el("div", { textContent: "Nouvel espace", style: "font-weight:600;font-size:16px;" }));
 
-    const row = el("div", { style: "display:flex;gap:6px;" });
-    const emojiInput = el("input", { id: "onde-ws-emoji", type: "text", placeholder: "🌊", style: "width:42px;text-align:center;" });
     const input = el("input", { id: "onde-ws-input", type: "text", placeholder: "Nom de l'espace…" });
-    row.appendChild(emojiInput);
-    row.appendChild(input);
+
+    const iconsRow = el("div", { id: "onde-ws-icons" });
+    for (const ic of WORKSPACE_ICONS) {
+      const b = el("button", {
+        class: "onde-ws-pill",
+        "data-icon": ic,
+        "data-active": ic === selectedModalIcon ? "true" : "false",
+      });
+      b.appendChild(icon(ic, 16));
+      b.addEventListener("click", () => {
+        selectedModalIcon = ic;
+        for (const c of iconsRow.children) {
+          c.setAttribute("data-active", c.getAttribute("data-icon") === ic ? "true" : "false");
+        }
+      });
+      iconsRow.appendChild(b);
+    }
 
     const colorsRow = el("div", { id: "onde-ws-colors" });
-    for (const c of PALETTE_COLORS) {
+    for (const col of WORKSPACE_SWATCHES) {
       const sw = el("button", {
         class: "onde-color-swatch",
-        "data-color": c,
-        "data-selected": c === selectedModalColor ? "true" : "false",
+        "data-color": col,
+        "data-selected": col === selectedModalColor ? "true" : "false",
       });
-      sw.style.backgroundColor = c;
+      sw.style.backgroundColor = col;
       sw.addEventListener("click", () => {
-        selectedModalColor = c;
-        for (const child of colorsRow.children) {
-          child.setAttribute("data-selected", child.getAttribute("data-color") === c ? "true" : "false");
+        selectedModalColor = col;
+        for (const c of colorsRow.children) {
+          c.setAttribute("data-selected", c.getAttribute("data-color") === col ? "true" : "false");
         }
       });
       colorsRow.appendChild(sw);
     }
 
-    const actions = el("div", { id: "onde-ws-actions" });
+    const actions = el("div", { style: "display:flex;justify-content:space-between;align-items:center;gap:8px;" });
+    const allSpacesBtn = el("button", { class: "onde-modal-btn", textContent: "Colonnes…" });
+    const rightActs = el("div", { style: "display:flex;gap:8px;" });
     const cancelBtn = el("button", { class: "onde-modal-btn", textContent: "Annuler" });
     const createBtn = el("button", { class: "onde-modal-btn onde-modal-btn-primary", textContent: "Créer" });
 
-    const closeModal = () => { modal.removeAttribute("data-open"); input.value = ""; emojiInput.value = ""; };
+    const closeModal = () => { modal.removeAttribute("data-open"); input.value = ""; };
     const submit = () => {
       const name = input.value.trim();
       if (!name) return;
-      const id = "ws-" + Date.now();
-      workspaces.push({ id, name, emoji: emojiInput.value.trim(), color: selectedModalColor, gradient: false, color2: "#626262" });
-      saveWorkspaces(workspaces);
+      const ws = createWorkspace({ name, color: selectedModalColor, iconName: selectedModalIcon });
       closeModal();
-      switchWorkspace(id);
+      switchWorkspace(ws.id);
     };
 
+    allSpacesBtn.addEventListener("click", () => { closeModal(); openOndeLibrary("spaces"); });
     cancelBtn.addEventListener("click", closeModal);
     createBtn.addEventListener("click", submit);
     input.addEventListener("keydown", (ev) => {
@@ -415,9 +443,12 @@
       if (ev.key === "Escape") closeModal();
     });
 
-    actions.appendChild(cancelBtn);
-    actions.appendChild(createBtn);
-    modal.appendChild(row);
+    rightActs.appendChild(cancelBtn);
+    rightActs.appendChild(createBtn);
+    actions.appendChild(allSpacesBtn);
+    actions.appendChild(rightActs);
+    modal.appendChild(input);
+    modal.appendChild(iconsRow);
     modal.appendChild(colorsRow);
     modal.appendChild(actions);
     root.appendChild(modal);
@@ -436,25 +467,8 @@
   }
 
   // ========================================================================
-  // 4. Épinglés & Dossiers dans la barre latérale (240 px)
+  // 4. Épinglés, Dossiers & Sous-dossiers dans la barre latérale (Point 3)
   // ========================================================================
-  function loadEssentials() {
-    try {
-      const raw = getStrPref("onde.essentials", "");
-      if (raw) {
-        const arr = JSON.parse(raw);
-        if (Array.isArray(arr)) return arr;
-      }
-    } catch {}
-    return [];
-  }
-
-  let essentials = loadEssentials();
-
-  function saveEssentials() {
-    setStrPref("onde.essentials", JSON.stringify(essentials));
-  }
-
   function loadFolders() {
     try {
       const raw = getStrPref("onde.folders", "");
@@ -470,31 +484,6 @@
 
   function saveFolders() {
     setStrPref("onde.folders", JSON.stringify(folders));
-  }
-
-  function makeGlobeSvg() {
-    return svgIcon([
-      ["circle", { cx: "12", cy: "12", r: "9" }],
-      ["path", { d: "M3 12h18M12 3a14.5 14.5 0 0 1 0 18M12 3a14.5 14.5 0 0 0 0 18" }],
-    ], 16);
-  }
-
-  function makeTabIconNode(tabOrImgUrl) {
-    const wrap = el("span", { class: "onde-row-icon" });
-    const src = typeof tabOrImgUrl === "string"
-      ? tabOrImgUrl
-      : (tabOrImgUrl && tabOrImgUrl.getAttribute && tabOrImgUrl.getAttribute("image")) || "";
-    if (src) {
-      const img = el("img", { src, width: "16", height: "16", alt: "" });
-      img.addEventListener("error", () => {
-        img.remove();
-        wrap.appendChild(makeGlobeSvg());
-      });
-      wrap.appendChild(img);
-    } else {
-      wrap.appendChild(makeGlobeSvg());
-    }
-    return wrap;
   }
 
   function pinOrUnpinActiveTab() {
@@ -517,74 +506,39 @@
         (!t.dataset.ondeWorkspace || t.dataset.ondeWorkspace === activeWorkspaceId)
     );
 
-    if (pinnedTabs.length === 0 && essentials.length === 0) {
+    if (pinnedTabs.length === 0) {
       sec.setAttribute("data-empty", "true");
       return;
     }
     sec.removeAttribute("data-empty");
 
     for (const tab of pinnedTabs) {
-      const row = el("button", {
-        class: "onde-sidebar-row",
+      const url = tab.linkedBrowser?.currentURI?.spec || "";
+      const tile = el("button", {
+        class: "onde-pin-tile",
         "data-active": tab === win.gBrowser.selectedTab ? "true" : "false",
-        title: `${tab.label || "Onglet épinglé"} (clic droit pour désépingler)`,
+        title: `${tab.dataset.ondeCustomTitle || tab.label || "Onglet épinglé"} (clic droit : désépingler)`,
       });
-      row.appendChild(makeTabIconNode(tab));
-      row.appendChild(el("span", { class: "onde-row-label", textContent: tab.dataset.ondeCustomTitle || tab.label || "Onglet" }));
-      row.addEventListener("click", () => { win.gBrowser.selectedTab = tab; });
-      row.addEventListener("contextmenu", (ev) => {
+      tile.appendChild(favNode(url, tab.getAttribute("image") || ""));
+      tile.addEventListener("click", () => { win.gBrowser.selectedTab = tab; });
+      tile.addEventListener("contextmenu", (ev) => {
         ev.preventDefault();
         try { win.gBrowser.unpinTab(tab); } catch {}
         renderPinnedSection();
       });
-      sec.appendChild(row);
+      sec.appendChild(tile);
     }
-
-    essentials.forEach((item, idx) => {
-      const activeSpec = win.gBrowser.selectedBrowser?.currentURI?.spec || "";
-      const isSelected = !!(item.url && activeSpec && activeSpec.startsWith(item.url));
-      const row = el("button", {
-        class: "onde-sidebar-row",
-        "data-active": isSelected ? "true" : "false",
-        title: `${item.name} (clic droit pour retirer des épinglés)`,
-      });
-      let fav = "";
-      try {
-        const host = new URL(item.url).hostname;
-        if (host) fav = `https://www.google.com/s2/favicons?sz=32&domain=${encodeURIComponent(host)}`;
-      } catch {}
-      row.appendChild(makeTabIconNode(fav));
-      row.appendChild(el("span", { class: "onde-row-label", textContent: item.name || item.url }));
-      row.addEventListener("click", () => {
-        const existing = Array.from(win.gBrowser.tabs).find(
-          (t) => t.linkedBrowser?.currentURI?.spec?.startsWith(item.url)
-        );
-        if (existing) win.gBrowser.selectedTab = existing;
-        else {
-          const nt = win.gBrowser.addTrustedTab(item.url);
-          nt.dataset.ondeWorkspace = activeWorkspaceId;
-          win.gBrowser.selectedTab = nt;
-        }
-      });
-      row.addEventListener("contextmenu", (ev) => {
-        ev.preventDefault();
-        essentials.splice(idx, 1);
-        saveEssentials();
-        renderPinnedSection();
-      });
-      sec.appendChild(row);
-    });
   }
 
-  // --- Dossiers d'onglets ---
   let pendingFolderTab = null;
+  let pendingParentFolderId = "";
 
   function setupFolderModal() {
     if (doc.getElementById("onde-folder-modal")) return;
     const modal = el("div", { id: "onde-folder-modal" });
-    modal.appendChild(el("div", { textContent: "Nouveau dossier d'onglets", style: "font-weight:600;font-size:13px;" }));
+    const titleEl = el("div", { id: "onde-folder-modal-title", textContent: "Nouveau dossier", style: "font-weight:600;font-size:16px;" });
     const input = el("input", { id: "onde-folder-input", type: "text", placeholder: "Nom du dossier…" });
-    const actions = el("div", { style: "display:flex;justify-content:flex-end;gap:6px;" });
+    const actions = el("div", { style: "display:flex;justify-content:flex-end;gap:8px;" });
     const cancelBtn = el("button", { class: "onde-modal-btn", textContent: "Annuler" });
     const createBtn = el("button", { class: "onde-modal-btn onde-modal-btn-primary", textContent: "Créer" });
 
@@ -592,6 +546,7 @@
       modal.removeAttribute("data-open");
       input.value = "";
       pendingFolderTab = null;
+      pendingParentFolderId = "";
     };
 
     const submit = () => {
@@ -600,15 +555,15 @@
       const folder = {
         id: "fld-" + Date.now(),
         name,
+        parentId: pendingParentFolderId || "",
         workspaceId: activeWorkspaceId,
         collapsed: false,
       };
       folders.push(folder);
       saveFolders();
-      const targetTab = pendingFolderTab || win.gBrowser?.selectedTab;
-      if (targetTab && !targetTab.pinned) {
-        targetTab.dataset.ondeFolderId = folder.id;
-        targetTab.setAttribute("onde-folder-hidden", "true");
+      if (pendingFolderTab && !pendingFolderTab.pinned) {
+        pendingFolderTab.dataset.ondeFolderId = folder.id;
+        pendingFolderTab.setAttribute("onde-folder-hidden", "true");
       }
       closeModal();
       renderFoldersSection();
@@ -623,20 +578,152 @@
 
     actions.appendChild(cancelBtn);
     actions.appendChild(createBtn);
+    modal.appendChild(titleEl);
     modal.appendChild(input);
     modal.appendChild(actions);
     root.appendChild(modal);
   }
 
-  function openFolderModal(tabForFolder = null) {
+  function openFolderModal(tabForFolder = null, parentFolderId = "") {
     setupFolderModal();
     pendingFolderTab = tabForFolder;
+    pendingParentFolderId = parentFolderId || "";
     const modal = doc.getElementById("onde-folder-modal");
+    const titleEl = doc.getElementById("onde-folder-modal-title");
     const input = doc.getElementById("onde-folder-input");
     if (!modal || !input) return;
+    if (titleEl) titleEl.textContent = parentFolderId ? "Nouveau sous-dossier" : "Nouveau dossier";
     modal.setAttribute("data-open", "true");
     input.value = "";
     input.focus();
+  }
+
+  function deleteFolderRecursive(folderId) {
+    const toDelete = new Set([folderId]);
+    let added = true;
+    while (added) {
+      added = false;
+      for (const f of folders) {
+        if (f.parentId && toDelete.has(f.parentId) && !toDelete.has(f.id)) {
+          toDelete.add(f.id);
+          added = true;
+        }
+      }
+    }
+    if (win.gBrowser) {
+      for (const t of win.gBrowser.tabs) {
+        if (t.dataset.ondeFolderId && toDelete.has(t.dataset.ondeFolderId)) {
+          delete t.dataset.ondeFolderId;
+          t.removeAttribute("onde-folder-hidden");
+        }
+      }
+    }
+    folders = folders.filter((f) => !toDelete.has(f.id));
+    saveFolders();
+    renderFoldersSection();
+  }
+
+  function renderFolderNode(folder, wsFolders) {
+    const group = el("div", { class: "onde-folder-group" });
+    const header = el("div", {
+      class: "onde-sidebar-row onde-folder-header",
+      title: `${folder.name} (clic : plier/déplier · clic droit : supprimer)`,
+    });
+
+    const icWrap = el("span", { class: "onde-row-icon" });
+    icWrap.appendChild(icon(folder.collapsed ? "folder" : "folderOpen", 16));
+    header.appendChild(icWrap);
+    header.appendChild(el("span", { class: "onde-row-label", textContent: folder.name }));
+
+    const acts = el("span", { class: "onde-folder-actions" });
+    const subBtn = el("button", {
+      class: "onde-mini-icon-btn",
+      title: "Créer un sous-dossier",
+    });
+    subBtn.appendChild(icon("folder", 12));
+    subBtn.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      openFolderModal(null, folder.id);
+    });
+
+    const addTabBtn = el("button", {
+      class: "onde-mini-icon-btn",
+      title: "Ranger l'onglet actif ici",
+      textContent: "+",
+    });
+    addTabBtn.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      const cur = win.gBrowser?.selectedTab;
+      if (cur && !cur.pinned) {
+        cur.dataset.ondeFolderId = folder.id;
+        cur.setAttribute("onde-folder-hidden", "true");
+        folder.collapsed = false;
+        saveFolders();
+        renderFoldersSection();
+      }
+    });
+
+    acts.appendChild(subBtn);
+    acts.appendChild(addTabBtn);
+    header.appendChild(acts);
+
+    header.addEventListener("click", () => {
+      folder.collapsed = !folder.collapsed;
+      saveFolders();
+      renderFoldersSection();
+    });
+
+    header.addEventListener("contextmenu", (ev) => {
+      ev.preventDefault();
+      deleteFolderRecursive(folder.id);
+    });
+
+    group.appendChild(header);
+
+    if (!folder.collapsed) {
+      const childrenWrap = el("div", { class: "onde-folder-children" });
+
+      // Sous-dossiers enfants
+      const subFolders = wsFolders.filter((f) => f.parentId === folder.id);
+      for (const sf of subFolders) {
+        childrenWrap.appendChild(renderFolderNode(sf, wsFolders));
+      }
+
+      // Onglets rangés dans ce dossier
+      const folderTabs = Array.from(win.gBrowser.tabs).filter(
+        (t) => t.dataset.ondeFolderId === folder.id && !t.closing && t.getAttribute("onde-ws-hidden") !== "true"
+      );
+      for (const tab of folderTabs) {
+        const url = tab.linkedBrowser?.currentURI?.spec || "";
+        const itemRow = el("button", {
+          class: "onde-sidebar-row",
+          "data-active": tab === win.gBrowser.selectedTab ? "true" : "false",
+          title: `${tab.label || "Onglet"} (clic droit : sortir du dossier)`,
+        });
+        itemRow.appendChild(favNode(url, tab.getAttribute("image") || ""));
+        itemRow.appendChild(el("span", { class: "onde-row-label", textContent: tab.dataset.ondeCustomTitle || tab.label || "Onglet" }));
+
+        const closeBtn = el("button", { class: "onde-mini-icon-btn", title: "Fermer l'onglet", textContent: "×" });
+        closeBtn.addEventListener("click", (ev) => {
+          ev.stopPropagation();
+          try { win.gBrowser.removeTab(tab); } catch {}
+        });
+        itemRow.appendChild(closeBtn);
+
+        itemRow.addEventListener("click", () => { win.gBrowser.selectedTab = tab; });
+        itemRow.addEventListener("contextmenu", (ev) => {
+          ev.preventDefault();
+          delete tab.dataset.ondeFolderId;
+          tab.removeAttribute("onde-folder-hidden");
+          renderFoldersSection();
+        });
+        childrenWrap.appendChild(itemRow);
+      }
+
+      group.appendChild(childrenWrap);
+    }
+
+    return group;
   }
 
   function renderFoldersSection() {
@@ -661,204 +748,14 @@
     }
     sec.removeAttribute("data-empty");
 
-    for (const folder of wsFolders) {
-      const group = el("div", { class: "onde-folder-group" });
-      const header = el("div", {
-        class: "onde-sidebar-row onde-folder-header",
-        title: `${folder.name} (clic pour replier · clic droit pour supprimer le dossier)`,
-      });
-
-      const iconWrap = el("span", { class: "onde-row-icon" });
-      iconWrap.appendChild(
-        folder.collapsed
-          ? svgIcon([["path", { d: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" }]], 16)
-          : svgIcon([["path", { d: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v2H3z" }], ["path", { d: "M3 11h18l-1.5 8H4.5z" }]], 16)
-      );
-      header.appendChild(iconWrap);
-      header.appendChild(el("span", { class: "onde-row-label", textContent: folder.name }));
-
-      const addTabBtn = el("button", {
-        class: "onde-folder-add-btn",
-        title: "Ranger l'onglet actif dans ce dossier",
-        textContent: "+",
-      });
-      addTabBtn.addEventListener("click", (ev) => {
-        ev.stopPropagation();
-        const cur = win.gBrowser?.selectedTab;
-        if (cur && !cur.pinned) {
-          cur.dataset.ondeFolderId = folder.id;
-          cur.setAttribute("onde-folder-hidden", "true");
-          folder.collapsed = false;
-          saveFolders();
-          renderFoldersSection();
-        }
-      });
-      header.appendChild(addTabBtn);
-
-      header.addEventListener("click", () => {
-        folder.collapsed = !folder.collapsed;
-        saveFolders();
-        renderFoldersSection();
-      });
-
-      header.addEventListener("contextmenu", (ev) => {
-        ev.preventDefault();
-        for (const t of win.gBrowser.tabs) {
-          if (t.dataset.ondeFolderId === folder.id) {
-            delete t.dataset.ondeFolderId;
-            t.removeAttribute("onde-folder-hidden");
-          }
-        }
-        folders = folders.filter((f) => f.id !== folder.id);
-        saveFolders();
-        renderFoldersSection();
-      });
-
-      group.appendChild(header);
-
-      if (!folder.collapsed) {
-        const childrenWrap = el("div", { class: "onde-folder-children" });
-        const folderTabs = Array.from(win.gBrowser.tabs).filter(
-          (t) => t.dataset.ondeFolderId === folder.id && !t.closing && t.getAttribute("onde-ws-hidden") !== "true"
-        );
-        for (const tab of folderTabs) {
-          const itemRow = el("button", {
-            class: "onde-sidebar-row onde-folder-tab",
-            "data-active": tab === win.gBrowser.selectedTab ? "true" : "false",
-            title: `${tab.label || "Onglet"} (clic droit pour sortir du dossier)`,
-          });
-          itemRow.appendChild(makeTabIconNode(tab));
-          itemRow.appendChild(el("span", { class: "onde-row-label", textContent: tab.dataset.ondeCustomTitle || tab.label || "Onglet" }));
-          const closeTabBtn = el("span", { class: "onde-row-close", textContent: "×", title: "Fermer l'onglet" });
-          closeTabBtn.addEventListener("click", (ev) => {
-            ev.stopPropagation();
-            try { win.gBrowser.removeTab(tab); } catch {}
-          });
-          itemRow.appendChild(closeTabBtn);
-
-          itemRow.addEventListener("click", () => { win.gBrowser.selectedTab = tab; });
-          itemRow.addEventListener("contextmenu", (ev) => {
-            ev.preventDefault();
-            delete tab.dataset.ondeFolderId;
-            tab.removeAttribute("onde-folder-hidden");
-            renderFoldersSection();
-          });
-          childrenWrap.appendChild(itemRow);
-        }
-        group.appendChild(childrenWrap);
-      }
-
-      sec.appendChild(group);
+    const rootFolders = wsFolders.filter((f) => !f.parentId || !validIds.has(f.parentId));
+    for (const rf of rootFolders) {
+      sec.appendChild(renderFolderNode(rf, wsFolders));
     }
   }
 
   // ========================================================================
-  // 5. Historique intégré dans la barre latérale (même largeur 240 px)
-  // ========================================================================
-  let sidebarView = "tabs"; // "tabs" | "history"
-
-  function queryRecentHistory(maxResults = 120) {
-    const entries = [];
-    try {
-      const historySvc = Cc["@mozilla.org/browser/nav-history-service;1"].getService(Ci.nsINavHistoryService);
-      const query = historySvc.getNewQuery();
-      const options = historySvc.getNewQueryOptions();
-      options.sortingMode = options.SORT_BY_DATE_DESCENDING;
-      options.maxResults = maxResults;
-      const result = historySvc.executeQuery(query, options);
-      const container = result.root;
-      container.containerOpen = true;
-      for (let i = 0; i < container.childCount; i++) {
-        const node = container.getChild(i);
-        if (!node.uri || node.uri.startsWith("about:") || node.uri.startsWith("chrome:") || node.uri.startsWith("moz-extension:")) continue;
-        let host = "autres";
-        try { host = new URL(node.uri).hostname.replace(/^www\./, "") || "autres"; } catch {}
-        entries.push({
-          title: node.title || host,
-          url: node.uri,
-          host,
-        });
-      }
-      container.containerOpen = false;
-    } catch {}
-    return entries;
-  }
-
-  function renderSidebarHistory(filterText = "") {
-    const tree = doc.getElementById("onde-sh-tree");
-    if (!tree) return;
-    tree.textContent = "";
-
-    const q = (filterText || "").trim().toLowerCase();
-    const entries = queryRecentHistory(140).filter(
-      (e) => !q || e.title.toLowerCase().includes(q) || e.host.toLowerCase().includes(q) || e.url.toLowerCase().includes(q)
-    );
-
-    if (entries.length === 0) {
-      tree.appendChild(el("div", {
-        class: "onde-sh-empty",
-        textContent: "Aucun historique récent.",
-      }));
-      return;
-    }
-
-    const byHost = new Map();
-    for (const item of entries) {
-      if (!byHost.has(item.host)) byHost.set(item.host, []);
-      byHost.get(item.host).push(item);
-    }
-
-    for (const [host, pages] of byHost.entries()) {
-      const details = el("details", { class: "onde-sh-group", open: "open" });
-      const summary = el("summary", { class: "onde-sidebar-row onde-sh-domain" });
-      summary.appendChild(makeGlobeSvg());
-      summary.appendChild(el("span", { class: "onde-row-label", textContent: host }));
-      summary.appendChild(el("span", { class: "onde-sh-count", textContent: String(pages.length) }));
-      details.appendChild(summary);
-
-      const children = el("div", { class: "onde-sh-items" });
-      for (const p of pages.slice(0, 15)) {
-        const btn = el("button", {
-          class: "onde-sidebar-row onde-sh-item",
-          title: p.url,
-        });
-        btn.appendChild(el("span", { class: "onde-row-label", textContent: p.title }));
-        btn.addEventListener("click", () => {
-          if (!win.gBrowser) return;
-          const t = win.gBrowser.addTrustedTab(p.url);
-          t.dataset.ondeWorkspace = activeWorkspaceId;
-          win.gBrowser.selectedTab = t;
-        });
-        children.appendChild(btn);
-      }
-      details.appendChild(children);
-      tree.appendChild(details);
-    }
-  }
-
-  function toggleSidebarHistory(forceState) {
-    const shell = doc.getElementById("onde-sidebar-shell");
-    const btn = doc.getElementById("onde-btn-history");
-    if (!shell) return;
-
-    const next = typeof forceState === "string"
-      ? forceState
-      : (sidebarView === "history" ? "tabs" : "history");
-    sidebarView = next;
-    shell.setAttribute("data-view", sidebarView);
-    if (btn) btn.setAttribute("data-active", sidebarView === "history" ? "true" : "false");
-
-    if (sidebarView === "history") {
-      // Si la barre latérale était masquée en mode compact, l'afficher pour montrer l'historique
-      if (compactMode) applyCompactMode(false);
-      const filterInput = doc.getElementById("onde-sh-filter");
-      renderSidebarHistory(filterInput ? filterInput.value : "");
-      if (filterInput) filterInput.focus();
-    }
-  }
-
-  // ========================================================================
-  // 6. Navigation & Pages Onde
+  // 5. Navigation : Accueil, Bibliothèque Ctrl+H, Paramètres, Effacer
   // ========================================================================
   function openOndeNewTab() {
     if (!win.gBrowser) return null;
@@ -879,33 +776,37 @@
     }
   }
 
-  function openOndeDownloads() {
+  function openOrFocusSpecialTab(baseUrl, hash = "") {
     if (!win.gBrowser) return;
-    const url = "about:downloads";
+    const fullUrl = hash ? `${baseUrl}#${hash}` : baseUrl;
     const existing = Array.from(win.gBrowser.tabs).find(
-      (t) => t.linkedBrowser?.currentURI?.spec?.startsWith(url)
+      (t) => t.linkedBrowser?.currentURI?.spec?.startsWith(baseUrl)
     );
     if (existing) {
+      if (existing.dataset.ondeWorkspace && existing.dataset.ondeWorkspace !== activeWorkspaceId) {
+        switchWorkspace(existing.dataset.ondeWorkspace);
+      }
       win.gBrowser.selectedTab = existing;
+      if (hash && existing.linkedBrowser) {
+        try {
+          existing.linkedBrowser.loadURI(Services.io.newURI(fullUrl), {
+            triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal(),
+          });
+        } catch {}
+      }
     } else {
-      const t = win.gBrowser.addTrustedTab(url);
+      const t = win.gBrowser.addTrustedTab(fullUrl);
       t.dataset.ondeWorkspace = activeWorkspaceId;
       win.gBrowser.selectedTab = t;
     }
   }
 
+  function openOndeLibrary(section = "history") {
+    openOrFocusSpecialTab(ONDE_LIBRARY_URL, section);
+  }
+
   function openOndeSettings() {
-    if (!win.gBrowser) return;
-    const existing = Array.from(win.gBrowser.tabs).find(
-      (t) => t.linkedBrowser?.currentURI?.spec?.startsWith(ONDE_SETTINGS_URL)
-    );
-    if (existing) {
-      win.gBrowser.selectedTab = existing;
-    } else {
-      const t = win.gBrowser.addTrustedTab(ONDE_SETTINGS_URL);
-      t.dataset.ondeWorkspace = activeWorkspaceId;
-      win.gBrowser.selectedTab = t;
-    }
+    openOrFocusSpecialTab(ONDE_SETTINGS_URL);
   }
 
   function clearWorkspaceTabs() {
@@ -924,9 +825,521 @@
     }
   }
 
+  // ========================================================================
+  // 6. Menu du site à droite de la barre d'adresse (Point 2 / image 2)
+  // ========================================================================
+  async function isCurrentUrlBookmarked(url) {
+    if (!url || !/^https?:/i.test(url)) return false;
+    try {
+      const { PlacesUtils } = ChromeUtils.importESModule("resource://gre/modules/PlacesUtils.sys.mjs");
+      const bm = await PlacesUtils.bookmarks.fetch({ url });
+      return !!bm;
+    } catch {
+      return false;
+    }
+  }
+
+  async function toggleCurrentUrlBookmark() {
+    const br = win.gBrowser?.selectedBrowser;
+    const url = br?.currentURI?.spec || "";
+    if (!url || !/^https?:/i.test(url)) return false;
+    try {
+      const { PlacesUtils } = ChromeUtils.importESModule("resource://gre/modules/PlacesUtils.sys.mjs");
+      const existing = await PlacesUtils.bookmarks.fetch({ url });
+      if (existing) {
+        await PlacesUtils.bookmarks.remove(existing);
+        return false;
+      }
+      await PlacesUtils.bookmarks.insert({
+        parentGuid: PlacesUtils.bookmarks.unfiledGuid,
+        url,
+        title: win.gBrowser?.selectedTab?.label || url,
+      });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function setupSitePopover() {
+    if (doc.getElementById("onde-site-popover")) return;
+    const pop = el("div", { id: "onde-site-popover" });
+    root.appendChild(pop);
+
+    doc.addEventListener("mousedown", (ev) => {
+      const btn = doc.getElementById("onde-site-menu-btn");
+      if (
+        pop.getAttribute("data-open") === "true" &&
+        !pop.contains(ev.target) &&
+        (!btn || !btn.contains(ev.target))
+      ) {
+        pop.removeAttribute("data-open");
+        if (btn) btn.removeAttribute("data-active");
+      }
+    });
+  }
+
+  async function openSitePopover() {
+    setupSitePopover();
+    const pop = doc.getElementById("onde-site-popover");
+    const anchor = doc.getElementById("onde-site-menu-btn");
+    if (!pop || !anchor) return;
+
+    if (pop.getAttribute("data-open") === "true") {
+      pop.removeAttribute("data-open");
+      anchor.removeAttribute("data-active");
+      return;
+    }
+
+    pop.textContent = "";
+    const br = win.gBrowser?.selectedBrowser;
+    const spec = br?.currentURI?.spec || "";
+    let host = "";
+    try { host = new URL(spec).hostname; } catch {}
+
+    // 1) Grille 4 actions : Partager, Capture, Favori, Autorisations
+    const quickGrid = el("div", { class: "onde-site-grid4" });
+
+    const shareBtn = el("button", { class: "onde-site-tile", title: "Partager / Copier le lien" });
+    shareBtn.appendChild(icon("share", 16));
+    shareBtn.addEventListener("click", () => {
+      try {
+        Cc["@mozilla.org/widget/clipboardhelper;1"].getService(Ci.nsIClipboardHelper).copyString(spec);
+        shareBtn.setAttribute("data-active", "true");
+        shareBtn.title = "Lien copié !";
+      } catch {}
+    });
+
+    const shotBtn = el("button", { class: "onde-site-tile", title: "Capture d'écran" });
+    shotBtn.appendChild(icon("screenshot", 16));
+    shotBtn.addEventListener("click", () => {
+      pop.removeAttribute("data-open");
+      anchor.removeAttribute("data-active");
+      const cmd = doc.getElementById("Browser:Screenshot");
+      if (cmd && cmd.doCommand) cmd.doCommand();
+    });
+
+    const bmBtn = el("button", { class: "onde-site-tile", title: "Ajouter aux favoris" });
+    const bookmarked = await isCurrentUrlBookmarked(spec);
+    if (bookmarked) bmBtn.setAttribute("data-active", "true");
+    bmBtn.appendChild(icon(bookmarked ? "bookmarkFilled" : "bookmark", 16));
+    bmBtn.addEventListener("click", async () => {
+      const state = await toggleCurrentUrlBookmark();
+      bmBtn.textContent = "";
+      bmBtn.setAttribute("data-active", state ? "true" : "false");
+      bmBtn.appendChild(icon(state ? "bookmarkFilled" : "bookmark", 16));
+    });
+
+    const permBtn = el("button", { class: "onde-site-tile", title: "Autorisations du site" });
+    permBtn.appendChild(icon("settings", 16));
+    permBtn.addEventListener("click", () => {
+      pop.removeAttribute("data-open");
+      anchor.removeAttribute("data-active");
+      if (typeof win.BrowserPageInfo === "function") win.BrowserPageInfo(spec, "permTab");
+    });
+
+    quickGrid.appendChild(shareBtn);
+    quickGrid.appendChild(shotBtn);
+    quickGrid.appendChild(bmBtn);
+    quickGrid.appendChild(permBtn);
+    pop.appendChild(quickGrid);
+
+    // 2) Contrôle du Zoom
+    const zoomRow = el("div", { class: "onde-site-zoom-row" });
+    zoomRow.appendChild(el("span", { textContent: "Zoom de la page", style: "font-weight:500;" }));
+    const zoomCtrls = el("div", { style: "display:inline-flex;align-items:center;gap:4px;" });
+    const zOut = el("button", { class: "onde-modal-btn", textContent: "−" });
+    const zVal = el("button", {
+      class: "onde-modal-btn",
+      textContent: `${Math.round((win.ZoomManager?.zoom || 1) * 100)}%`,
+      title: "Réinitialiser à 100 %",
+    });
+    const zIn = el("button", { class: "onde-modal-btn", textContent: "+" });
+    const refreshZoom = () => { zVal.textContent = `${Math.round((win.ZoomManager?.zoom || 1) * 100)}%`; };
+    zOut.addEventListener("click", () => { if (win.FullZoom) win.FullZoom.reduce(); refreshZoom(); });
+    zVal.addEventListener("click", () => { if (win.FullZoom) win.FullZoom.reset(); refreshZoom(); });
+    zIn.addEventListener("click", () => { if (win.FullZoom) win.FullZoom.enlarge(); refreshZoom(); });
+    zoomCtrls.appendChild(zOut);
+    zoomCtrls.appendChild(zVal);
+    zoomCtrls.appendChild(zIn);
+    zoomRow.appendChild(zoomCtrls);
+    pop.appendChild(zoomRow);
+
+    // 3) Extensions épinglées + bouton "+" d'ajout d'extension
+    pop.appendChild(el("div", { class: "onde-site-sec-title", textContent: "Extensions" }));
+    const extGrid = el("div", { class: "onde-site-grid4" });
+    try {
+      const { AddonManager } = ChromeUtils.importESModule("resource://gre/modules/AddonManager.sys.mjs");
+      const addons = await AddonManager.getAddonsByTypes(["extension"]);
+      const activeAddons = addons.filter((a) => a.isActive && !a.isSystem);
+      for (const addon of activeAddons.slice(0, 7)) {
+        const tile = el("button", { class: "onde-site-tile", title: addon.name });
+        if (addon.iconURL) {
+          tile.appendChild(el("img", { src: addon.iconURL, alt: "" }));
+        } else {
+          tile.appendChild(icon("extension", 16));
+        }
+        tile.addEventListener("click", () => {
+          pop.removeAttribute("data-open");
+          anchor.removeAttribute("data-active");
+          // Chercher le bouton WebExtension correspondant ou ouvrir about:addons
+          const extBtn = doc.querySelector(`toolbarbutton[data-extensionid="${addon.id}"]`);
+          if (extBtn) extBtn.click();
+          else openOrFocusSpecialTab("about:addons");
+        });
+        extGrid.appendChild(tile);
+      }
+    } catch {}
+
+    const addExtTile = el("button", { class: "onde-site-tile", title: "Ajouter une extension" });
+    addExtTile.appendChild(icon("plus", 16));
+    addExtTile.addEventListener("click", () => {
+      pop.removeAttribute("data-open");
+      anchor.removeAttribute("data-active");
+      const t = win.gBrowser.addTrustedTab("https://addons.mozilla.org/fr/firefox/extensions/");
+      t.dataset.ondeWorkspace = activeWorkspaceId;
+      win.gBrowser.selectedTab = t;
+    });
+    extGrid.appendChild(addExtTile);
+    pop.appendChild(extGrid);
+
+    // 4) Autorisations & Effacer les cookies du site
+    const actionsWrap = el("div", { class: "onde-site-perms" });
+    if (host) {
+      const clearCookiesBtn = el("button", { class: "onde-site-action-row" });
+      const leftSpan = el("span", { style: "display:inline-flex;align-items:center;gap:8px;" });
+      leftSpan.appendChild(icon("cookie", 16));
+      const lblSpan = el("span", { textContent: `Effacer les cookies (${host})` });
+      leftSpan.appendChild(lblSpan);
+      clearCookiesBtn.appendChild(leftSpan);
+      clearCookiesBtn.addEventListener("click", () => {
+        try {
+          Services.clearData.deleteDataFromHost(
+            host,
+            true,
+            Ci.nsIClearDataService.CLEAR_COOKIES | Ci.nsIClearDataService.CLEAR_DOM_STORAGES,
+            () => {}
+          );
+        } catch {}
+        lblSpan.textContent = "Cookies et stockage effacés";
+      });
+      actionsWrap.appendChild(clearCookiesBtn);
+    }
+    pop.appendChild(actionsWrap);
+
+    // 5) État de la connexion (Sécurisée ou non)
+    const statusRow = el("div", { class: "onde-site-status-row" });
+    const isSecure = spec.startsWith("https:") || spec.startsWith("chrome:") || spec.startsWith("about:");
+    const secPill = el("span", {
+      class: "onde-sec-pill",
+      "data-secure": isSecure ? "true" : "false",
+    });
+    secPill.appendChild(icon(isSecure ? "shieldLock" : "shieldAlert", 14));
+    secPill.appendChild(el("span", { textContent: isSecure ? "Connexion sécurisée" : "Non sécurisé" }));
+    statusRow.appendChild(secPill);
+
+    const moreInfoBtn = el("button", { class: "onde-site-tile", style: "width:32px;height:28px;", title: "Détails de sécurité et autorisations" });
+    moreInfoBtn.appendChild(icon("overflow", 16));
+    moreInfoBtn.addEventListener("click", () => {
+      pop.removeAttribute("data-open");
+      anchor.removeAttribute("data-active");
+      if (typeof win.BrowserPageInfo === "function") win.BrowserPageInfo(spec, "securityTab");
+    });
+    statusRow.appendChild(moreInfoBtn);
+    pop.appendChild(statusRow);
+
+    const r = anchor.getBoundingClientRect();
+    pop.style.top = `${Math.round(r.bottom + 8)}px`;
+    pop.style.left = `${Math.max(12, Math.min(win.innerWidth - 308, Math.round(r.right - 296)))}px`;
+    pop.setAttribute("data-open", "true");
+    anchor.setAttribute("data-active", "true");
+  }
+
+  // ========================================================================
+  // 7.Barre d'outils personnalisable par Glisser-Déposer (Point 10 / image 9)
+  // ========================================================================
+  function loadToolbarLayout() {
+    try {
+      const raw = getStrPref("onde.toolbarLayout", "");
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && Array.isArray(parsed.left) && Array.isArray(parsed.right)) {
+          return {
+            left: parsed.left,
+            right: parsed.right,
+            overflow: Array.isArray(parsed.overflow) ? parsed.overflow : [],
+          };
+        }
+      }
+    } catch {}
+    return {
+      left: DEFAULT_TOOLBAR_LAYOUT.left.slice(),
+      right: DEFAULT_TOOLBAR_LAYOUT.right.slice(),
+      overflow: [],
+    };
+  }
+
+  let toolbarLayout = loadToolbarLayout();
+  let isCustomizingToolbar = false;
+  let draggedToolbarItemId = "";
+
+  function saveToolbarLayout() {
+    setStrPref("onde.toolbarLayout", JSON.stringify(toolbarLayout));
+  }
+
+  function runToolbarCommand(itemId) {
+    switch (itemId) {
+      case "home": goOndeHome(); break;
+      case "sidebar": applyCompactMode(!compactMode); break;
+      case "library": openOndeLibrary("history"); break;
+      case "back": if (win.gBrowser?.canGoBack) win.gBrowser.goBack(); break;
+      case "forward": if (win.gBrowser?.canGoForward) win.gBrowser.goForward(); break;
+      case "reload":
+        if (win.BrowserCommands?.reload) win.BrowserCommands.reload();
+        else if (win.gBrowser) win.gBrowser.reload();
+        break;
+      case "newtab": openOndeNewTab(); break;
+      case "downloads": openOndeLibrary("downloads"); break;
+      case "spaces": openOndeLibrary("spaces"); break;
+      case "splitH": toggleSplitScreen("horizontal"); break;
+      case "screenshot": {
+        const cmd = doc.getElementById("Browser:Screenshot");
+        if (cmd?.doCommand) cmd.doCommand();
+        break;
+      }
+      case "extensions": openOrFocusSpecialTab("about:addons"); break;
+      case "settings": openOndeSettings(); break;
+    }
+  }
+
+  function moveToolbarItem(itemId, targetZone, beforeId = "") {
+    if (!itemId) return;
+    for (const z of ["left", "right", "overflow"]) {
+      toolbarLayout[z] = toolbarLayout[z].filter((id) => id !== itemId);
+    }
+    if (targetZone === "reserve") {
+      saveToolbarLayout();
+      renderToolbarSlots();
+      renderToolbarCustomizerBody();
+      return;
+    }
+    const list = toolbarLayout[targetZone];
+    if (!list) return;
+    const idx = beforeId ? list.indexOf(beforeId) : -1;
+    if (idx >= 0) list.splice(idx, 0, itemId);
+    else list.push(itemId);
+    saveToolbarLayout();
+    renderToolbarSlots();
+    renderToolbarCustomizerBody();
+  }
+
+  function makeToolbarBtnNode(itemId) {
+    const def = ALL_TOOLBAR_ITEMS.find((i) => i.id === itemId);
+    if (!def) return null;
+    const b = el("button", {
+      id: `onde-tbtn-${def.id}`,
+      class: "onde-top-btn",
+      title: def.label,
+      "data-item-id": def.id,
+      draggable: isCustomizingToolbar ? "true" : "false",
+    });
+    b.appendChild(icon(def.icon, 16));
+    if (def.id === "sidebar" && !compactMode) b.setAttribute("data-active", "true");
+
+    b.addEventListener("click", () => {
+      if (isCustomizingToolbar) return;
+      runToolbarCommand(def.id);
+    });
+
+    b.addEventListener("dragstart", (ev) => {
+      if (!isCustomizingToolbar) { ev.preventDefault(); return; }
+      draggedToolbarItemId = def.id;
+      if (ev.dataTransfer) ev.dataTransfer.setData("text/plain", def.id);
+    });
+
+    b.addEventListener("dragover", (ev) => {
+      if (isCustomizingToolbar) ev.preventDefault();
+    });
+
+    b.addEventListener("drop", (ev) => {
+      if (!isCustomizingToolbar || !draggedToolbarItemId) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      const parentZone = b.parentNode?.id === "onde-toolbar-left" ? "left" : "right";
+      moveToolbarItem(draggedToolbarItemId, parentZone, def.id);
+      draggedToolbarItemId = "";
+    });
+
+    return b;
+  }
+
+  function renderToolbarSlots() {
+    const leftSlot = doc.getElementById("onde-toolbar-left");
+    const rightSlot = doc.getElementById("onde-toolbar-right");
+    const ovfBtn = doc.getElementById("onde-toolbar-overflow-btn");
+    if (!leftSlot || !rightSlot) return;
+
+    leftSlot.textContent = "";
+    rightSlot.textContent = "";
+
+    for (const id of toolbarLayout.left) {
+      const node = makeToolbarBtnNode(id);
+      if (node) leftSlot.appendChild(node);
+    }
+    for (const id of toolbarLayout.right) {
+      const node = makeToolbarBtnNode(id);
+      if (node) rightSlot.appendChild(node);
+    }
+
+    if (ovfBtn) {
+      ovfBtn.style.display = toolbarLayout.overflow.length > 0 ? "inline-flex" : "none";
+    }
+    syncNavButtons();
+  }
+
+  function setupToolbarCustomizer() {
+    if (doc.getElementById("onde-toolbar-customizer")) return;
+    const sheet = el("div", { id: "onde-toolbar-customizer" });
+    root.appendChild(sheet);
+
+    const ovfMenu = el("div", { id: "onde-toolbar-overflow-menu" });
+    root.appendChild(ovfMenu);
+    doc.addEventListener("mousedown", (ev) => {
+      const ovfBtn = doc.getElementById("onde-toolbar-overflow-btn");
+      if (
+        ovfMenu.getAttribute("data-open") === "true" &&
+        !ovfMenu.contains(ev.target) &&
+        (!ovfBtn || !ovfBtn.contains(ev.target))
+      ) {
+        ovfMenu.removeAttribute("data-open");
+      }
+    });
+  }
+
+  function renderToolbarCustomizerBody() {
+    const sheet = doc.getElementById("onde-toolbar-customizer");
+    if (!sheet) return;
+    sheet.textContent = "";
+
+    const hdr = el("div", { class: "onde-tc-header" });
+    const titleWrap = el("div");
+    titleWrap.appendChild(el("div", { class: "onde-tc-title", textContent: "Personnaliser la barre d'outils" }));
+    titleWrap.appendChild(el("div", {
+      textContent: "Glissez-déposez des boutons entre la barre supérieure, la réserve et le menu de débordement.",
+      style: "font-size:12px;color:var(--text-secondary);margin-top:4px;",
+    }));
+
+    const hdrBtns = el("div", { style: "display:flex;gap:8px;" });
+    const resetBtn = el("button", { class: "onde-modal-btn", textContent: "Restaurer par défaut" });
+    resetBtn.addEventListener("click", () => {
+      toolbarLayout = {
+        left: DEFAULT_TOOLBAR_LAYOUT.left.slice(),
+        right: DEFAULT_TOOLBAR_LAYOUT.right.slice(),
+        overflow: [],
+      };
+      saveToolbarLayout();
+      renderToolbarSlots();
+      renderToolbarCustomizerBody();
+    });
+
+    const doneBtn = el("button", { class: "onde-modal-btn onde-modal-btn-primary", textContent: "Terminé" });
+    doneBtn.addEventListener("click", () => toggleToolbarCustomizer(false));
+
+    hdrBtns.appendChild(resetBtn);
+    hdrBtns.appendChild(doneBtn);
+    hdr.appendChild(titleWrap);
+    hdr.appendChild(hdrBtns);
+    sheet.appendChild(hdr);
+
+    const usedIds = new Set([...toolbarLayout.left, ...toolbarLayout.right, ...toolbarLayout.overflow]);
+    const reserveItems = ALL_TOOLBAR_ITEMS.filter((it) => !usedIds.has(it.id));
+
+    sheet.appendChild(el("div", { class: "onde-site-sec-title", textContent: "Réserve de boutons (glisser vers la barre)" }));
+    const reserveGrid = el("div", { class: "onde-tc-palette" });
+    reserveGrid.addEventListener("dragover", (ev) => ev.preventDefault());
+    reserveGrid.addEventListener("drop", (ev) => {
+      ev.preventDefault();
+      if (draggedToolbarItemId) {
+        moveToolbarItem(draggedToolbarItemId, "reserve");
+        draggedToolbarItemId = "";
+      }
+    });
+
+    if (reserveItems.length === 0) {
+      reserveGrid.appendChild(el("div", {
+        textContent: "Tous les boutons sont placés. Glissez un bouton de la barre ici pour le ranger.",
+        style: "font-size:12px;color:var(--text-secondary);grid-column:1/-1;padding:12px;",
+      }));
+    } else {
+      for (const item of reserveItems) {
+        const card = el("div", { class: "onde-tc-item", draggable: "true" });
+        card.appendChild(icon(item.icon, 16));
+        card.appendChild(el("span", { textContent: item.label }));
+        card.addEventListener("dragstart", (ev) => {
+          draggedToolbarItemId = item.id;
+          if (ev.dataTransfer) ev.dataTransfer.setData("text/plain", item.id);
+        });
+        card.addEventListener("click", () => moveToolbarItem(item.id, "right"));
+        reserveGrid.appendChild(card);
+      }
+    }
+    sheet.appendChild(reserveGrid);
+
+    sheet.appendChild(el("div", { class: "onde-site-sec-title", textContent: "Menu de débordement (»)" }));
+    const ovfGrid = el("div", { class: "onde-tc-palette" });
+    ovfGrid.addEventListener("dragover", (ev) => ev.preventDefault());
+    ovfGrid.addEventListener("drop", (ev) => {
+      ev.preventDefault();
+      if (draggedToolbarItemId) {
+        moveToolbarItem(draggedToolbarItemId, "overflow");
+        draggedToolbarItemId = "";
+      }
+    });
+
+    if (toolbarLayout.overflow.length === 0) {
+      ovfGrid.appendChild(el("div", {
+        textContent: "Glissez ici les boutons secondaires à regrouper dans le menu de débordement.",
+        style: "font-size:12px;color:var(--text-secondary);grid-column:1/-1;padding:12px;",
+      }));
+    } else {
+      for (const id of toolbarLayout.overflow) {
+        const def = ALL_TOOLBAR_ITEMS.find((i) => i.id === id);
+        if (!def) continue;
+        const card = el("div", { class: "onde-tc-item", draggable: "true" });
+        card.appendChild(icon(def.icon, 16));
+        card.appendChild(el("span", { textContent: def.label }));
+        card.addEventListener("dragstart", (ev) => {
+          draggedToolbarItemId = def.id;
+          if (ev.dataTransfer) ev.dataTransfer.setData("text/plain", def.id);
+        });
+        ovfGrid.appendChild(card);
+      }
+    }
+    sheet.appendChild(ovfGrid);
+  }
+
+  function toggleToolbarCustomizer(forceOpen) {
+    setupToolbarCustomizer();
+    const sheet = doc.getElementById("onde-toolbar-customizer");
+    if (!sheet) return;
+    isCustomizingToolbar = typeof forceOpen === "boolean" ? forceOpen : !isCustomizingToolbar;
+    root.setAttribute("onde-customizing-toolbar", isCustomizingToolbar ? "true" : "false");
+    if (isCustomizingToolbar) {
+      sheet.setAttribute("data-open", "true");
+      renderToolbarSlots();
+      renderToolbarCustomizerBody();
+    } else {
+      sheet.removeAttribute("data-open");
+      renderToolbarSlots();
+    }
+  }
+
+  // ========================================================================
+  // 8. Montage de la barre du haut & de la barre latérale (Points 3, 6, 10)
+  // ========================================================================
   function syncNavButtons() {
-    const backBtn = doc.getElementById("onde-btn-back");
-    const fwdBtn = doc.getElementById("onde-btn-forward");
+    const backBtn = doc.getElementById("onde-tbtn-back");
+    const fwdBtn = doc.getElementById("onde-tbtn-forward");
     if (backBtn && win.gBrowser) {
       if (win.gBrowser.canGoBack) backBtn.removeAttribute("disabled");
       else backBtn.setAttribute("disabled", "true");
@@ -943,38 +1356,18 @@
     const isMax = win.windowState === win.STATE_MAXIMIZED;
     maxBtn.setAttribute("title", isMax ? "Niveau inférieur" : "Agrandir");
     maxBtn.textContent = "";
-    if (isMax) {
-      maxBtn.appendChild(svgIcon([
-        ["rect", { x: "5", y: "8", width: "11", height: "11", rx: "1" }],
-        ["path", { d: "M8 8V5h11v11h-3" }],
-      ], 16));
-    } else {
-      maxBtn.appendChild(svgIcon([
-        ["rect", { x: "5", y: "5", width: "14", height: "14", rx: "1.2" }],
-      ], 16));
-    }
-  }
-
-  function repositionUrlbar(pos) {
-    const urlbarContainer = doc.getElementById("urlbar-container");
-    const topSlot = doc.getElementById("onde-top-urlbar");
-    if (!urlbarContainer || !topSlot) return;
-    if (urlbarContainer.parentNode !== topSlot) {
-      topSlot.appendChild(urlbarContainer);
-    }
-    root.setAttribute("onde-urlbar-pos", pos === "floating" ? "floating" : "top");
+    maxBtn.appendChild(icon(isMax ? "restore" : "maximize", 16));
   }
 
   function shortenUrlbarPlaceholder() {
     try {
       const input = doc.getElementById("urlbar-input") || doc.querySelector("#urlbar input");
       if (!input) return;
-      input.setAttribute("placeholder", "Rechercher");
+      const text = "Rechercher ou ouvrir une adresse…";
+      input.setAttribute("placeholder", text);
       if (!input.__ondePlaceholderObs) {
         input.__ondePlaceholderObs = new win.MutationObserver(() => {
-          if (input.getAttribute("placeholder") !== "Rechercher") {
-            input.setAttribute("placeholder", "Rechercher");
-          }
+          if (input.getAttribute("placeholder") !== text) input.setAttribute("placeholder", text);
         });
         input.__ondePlaceholderObs.observe(input, { attributes: true, attributeFilter: ["placeholder"] });
       }
@@ -986,21 +1379,17 @@
     const menu = el("div", { id: "onde-quick-menu" });
 
     const items = [
+      { label: "Bibliothèque & Historique", hint: "Ctrl+H", run: () => openOndeLibrary("history") },
+      { label: "Vue Espaces en colonnes", run: () => openOndeLibrary("spaces") },
       { label: "Nouveau dossier d'onglets…", run: () => openFolderModal(win.gBrowser?.selectedTab) },
       { label: "Épingler / Désépingler l'onglet", run: pinOrUnpinActiveTab },
+      { sep: true },
       { label: "Écran partagé côte à côte", hint: "Ctrl+Alt+S", run: () => toggleSplitScreen("horizontal") },
       { label: "Écran partagé haut / bas", run: () => toggleSplitScreen("vertical") },
+      { label: "Basculer mode Clair / Sombre", run: () => { if (win.OndeCustomizer) win.OndeCustomizer.toggleThemeQuick(); } },
       { sep: true },
-      { label: "Graphe d'historique Obsidian", hint: "Ctrl+Shift+H", run: () => { if (win.OndeHistoryGraph) win.OndeHistoryGraph.open(); } },
-      { label: "Personnaliser le style…", hint: "Ctrl+Alt+P", run: () => { if (win.OndeCustomizer) win.OndeCustomizer.open(); } },
+      { label: "Personnaliser la barre d'outils…", run: () => toggleToolbarCustomizer(true) },
       { label: "Paramètres d'Onde", run: openOndeSettings },
-      { sep: true },
-      { label: "Extensions (uBlock Origin…)", run: () => { if (win.gBrowser) win.gBrowser.selectedTab = win.gBrowser.addTrustedTab("about:addons"); } },
-      { label: "Menu navigateur complet…", run: () => {
-        const panelBtn = doc.getElementById("PanelUI-button");
-        if (win.PanelUI && win.PanelUI.show) win.PanelUI.show();
-        else if (panelBtn) panelBtn.click();
-      }},
     ];
 
     for (const it of items) {
@@ -1011,9 +1400,9 @@
       const btn = el("button", { class: "onde-qmenu-item" });
       btn.appendChild(el("span", { textContent: it.label }));
       if (it.hint) btn.appendChild(el("span", { class: "onde-qmenu-hint", textContent: it.hint }));
-      btn.addEventListener("click", (ev) => {
+      btn.addEventListener("click", () => {
         menu.removeAttribute("data-open");
-        it.run(ev);
+        it.run();
       });
       menu.appendChild(btn);
     }
@@ -1032,93 +1421,94 @@
     root.appendChild(menu);
   }
 
-  // ========================================================================
-  // 7. Montage de la barre du haut (38 px) et de la barre latérale (240 px)
-  // ========================================================================
   function mountTopBar() {
     const navBar = doc.getElementById("nav-bar");
     if (!navBar || doc.getElementById("onde-top-bar")) return;
 
     const bar = el("div", { id: "onde-top-bar" });
+    bar.addEventListener("contextmenu", (ev) => {
+      if (ev.target === bar) {
+        ev.preventDefault();
+        toggleToolbarCustomizer(true);
+      }
+    });
 
-    function makeTopBtn(id, title, shapes, onClick) {
-      const b = el("button", { id, class: "onde-top-btn", title });
-      b.appendChild(svgIcon(shapes, 16));
-      if (onClick) b.addEventListener("click", onClick);
-      return b;
+    const leftSlot = el("div", { id: "onde-toolbar-left" });
+    const rightSlot = el("div", { id: "onde-toolbar-right" });
+
+    for (const [zone, node] of [["left", leftSlot], ["right", rightSlot]]) {
+      node.addEventListener("dragover", (ev) => {
+        if (isCustomizingToolbar) ev.preventDefault();
+      });
+      node.addEventListener("drop", (ev) => {
+        if (!isCustomizingToolbar || !draggedToolbarItemId) return;
+        ev.preventDefault();
+        moveToolbarItem(draggedToolbarItemId, zone);
+        draggedToolbarItemId = "";
+      });
     }
 
-    // 1. Accueil
-    const btnHome = makeTopBtn("onde-btn-home", "Accueil", [
-      ["path", { d: "M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6h-5v6H4a1 1 0 0 1-1-1z" }],
-    ], goOndeHome);
-
-    // 2. Barre latérale
-    const btnSidebar = makeTopBtn("onde-compact-btn", "Afficher / masquer la barre latérale (Ctrl+Alt+C)", [
-      ["rect", { x: "3", y: "4", width: "18", height: "16", rx: "2.5" }],
-      ["path", { d: "M9 4v16" }],
-    ], () => applyCompactMode(!compactMode));
-
-    // 3. Historique (dans la barre latérale, même largeur 240 px)
-    const btnHistory = makeTopBtn("onde-btn-history", "Historique dans la barre latérale (Ctrl+H)", [
-      ["path", { d: "M3 12a9 9 0 1 0 3-6.7L3 8" }],
-      ["path", { d: "M3 3v5h5" }],
-      ["path", { d: "M12 7v5l3 2" }],
-    ], () => toggleSidebarHistory());
-    btnHistory.addEventListener("contextmenu", (ev) => {
-      ev.preventDefault();
-      if (win.OndeHistoryGraph) win.OndeHistoryGraph.open();
-    });
-
-    // 4. Téléchargements
-    const btnDownloads = makeTopBtn("onde-btn-downloads", "Téléchargements", [
-      ["path", { d: "M12 3v12m0 0l-4-4m4 4l4-4" }],
-      ["path", { d: "M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" }],
-    ], openOndeDownloads);
-
-    // 5. Réglages
-    const btnSettings = makeTopBtn("onde-btn-settings", "Réglages d'Onde (clic droit : style rapide)", [
-      ["circle", { cx: "12", cy: "12", r: "3" }],
-      ["path", { d: "M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" }],
-    ], openOndeSettings);
-    btnSettings.addEventListener("contextmenu", (ev) => {
-      ev.preventDefault();
-      if (win.OndeCustomizer) win.OndeCustomizer.open();
-    });
-
-    // 6. Nouvel onglet
-    const btnNewTab = makeTopBtn("onde-btn-newtab", "Nouvel onglet (Ctrl+T)", [
-      ["path", { d: "M12 5v14M5 12h14" }],
-    ], openOndeNewTab);
-
-    // 7. Retour
-    const btnBack = makeTopBtn("onde-btn-back", "Page précédente", [
-      ["path", { d: "M19 12H5m0 0l6-6m-6 6l6 6" }],
-    ], () => { if (win.gBrowser && win.gBrowser.canGoBack) win.gBrowser.goBack(); });
-
-    // 8. Avancer
-    const btnForward = makeTopBtn("onde-btn-forward", "Page suivante", [
-      ["path", { d: "M5 12h14m0 0l-6-6m6 6l-6 6" }],
-    ], () => { if (win.gBrowser && win.gBrowser.canGoForward) win.gBrowser.goForward(); });
-
-    // 9. Recharger
-    const btnReload = makeTopBtn("onde-btn-reload", "Actualiser la page (Ctrl+R)", [
-      ["path", { d: "M21 12a9 9 0 1 1-2.64-6.36L21 8" }],
-      ["path", { d: "M21 3v5h-5" }],
-    ], () => {
-      if (win.BrowserCommands && win.BrowserCommands.reload) win.BrowserCommands.reload();
-      else if (win.gBrowser) win.gBrowser.reload();
-    });
-
-    // 10. Adresse (tout l'espace restant)
+    // Galet central : barre d'adresse + bouton Menu du site à droite
+    const urlShell = el("div", { id: "onde-urlbar-shell" });
     const urlSlot = el("div", { id: "onde-top-urlbar" });
     const urlbarContainer = doc.getElementById("urlbar-container");
     if (urlbarContainer) urlSlot.appendChild(urlbarContainer);
 
-    // 11. Menu
-    const btnMenu = makeTopBtn("onde-menu-btn", "Menu Onde", [
-      ["path", { d: "M4 7h16M4 12h16M4 17h16" }],
-    ], (ev) => {
+    const siteMenuBtn = el("button", {
+      id: "onde-site-menu-btn",
+      title: "Menu du site (Partage, Capture, Extensions, Sécurité, Cookies…)",
+    });
+    siteMenuBtn.appendChild(icon("siteTune", 16));
+    siteMenuBtn.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      openSitePopover();
+    });
+
+    urlShell.appendChild(urlSlot);
+    urlShell.appendChild(siteMenuBtn);
+
+    // Bouton de débordement (»)
+    const ovfBtn = el("button", {
+      id: "onde-toolbar-overflow-btn",
+      class: "onde-top-btn",
+      title: "Outils supplémentaires",
+      style: "display:none;",
+    });
+    ovfBtn.appendChild(icon("overflow", 16));
+    ovfBtn.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      setupToolbarCustomizer();
+      const m = doc.getElementById("onde-toolbar-overflow-menu");
+      if (!m) return;
+      if (m.getAttribute("data-open") === "true") {
+        m.removeAttribute("data-open");
+        return;
+      }
+      m.textContent = "";
+      for (const id of toolbarLayout.overflow) {
+        const def = ALL_TOOLBAR_ITEMS.find((i) => i.id === id);
+        if (!def) continue;
+        const row = el("button", { class: "onde-qmenu-item" });
+        const left = el("span", { style: "display:inline-flex;align-items:center;gap:8px;" });
+        left.appendChild(icon(def.icon, 16));
+        left.appendChild(el("span", { textContent: def.label }));
+        row.appendChild(left);
+        row.addEventListener("click", () => {
+          m.removeAttribute("data-open");
+          runToolbarCommand(def.id);
+        });
+        m.appendChild(row);
+      }
+      const r = ovfBtn.getBoundingClientRect();
+      m.style.top = `${Math.round(r.bottom + 6)}px`;
+      m.style.right = `${Math.max(8, Math.round(win.innerWidth - r.right))}px`;
+      m.setAttribute("data-open", "true");
+    });
+
+    // Menu principal Onde
+    const btnMenu = el("button", { id: "onde-menu-btn", class: "onde-top-btn", title: "Menu Onde" });
+    btnMenu.appendChild(icon("menu", 16));
+    btnMenu.addEventListener("click", (ev) => {
       ev.stopPropagation();
       const qm = doc.getElementById("onde-quick-menu");
       if (!qm) return;
@@ -1126,38 +1516,35 @@
         qm.removeAttribute("data-open");
       } else {
         const r = btnMenu.getBoundingClientRect();
-        qm.style.top = `${Math.round(r.bottom + 4)}px`;
+        qm.style.top = `${Math.round(r.bottom + 6)}px`;
         qm.style.right = `${Math.max(8, Math.round(win.innerWidth - r.right))}px`;
         qm.style.left = "auto";
         qm.setAttribute("data-open", "true");
       }
     });
 
-    // 12. Boutons de fenêtre (Réduire —, Agrandir/Restaurer □, Fermer ×)
+    // Boutons de fenêtre (— □ ×)
     const winControls = el("div", { id: "onde-win-controls" });
-    const btnMin = makeTopBtn("onde-win-min", "Réduire", [
-      ["path", { d: "M5 12h14" }],
-    ], () => { try { win.minimize(); } catch {} });
+    const btnMin = el("button", { id: "onde-win-min", class: "onde-top-btn", title: "Réduire" });
+    btnMin.appendChild(icon("minimize", 16));
+    btnMin.addEventListener("click", () => { try { win.minimize(); } catch {} });
 
-    const btnMax = makeTopBtn("onde-win-max", "Agrandir", [
-      ["rect", { x: "5", y: "5", width: "14", height: "14", rx: "1.2" }],
-    ], () => {
+    const btnMax = el("button", { id: "onde-win-max", class: "onde-top-btn", title: "Agrandir" });
+    btnMax.appendChild(icon("maximize", 16));
+    btnMax.addEventListener("click", () => {
       try {
         if (win.windowState === win.STATE_MAXIMIZED) win.restore();
         else win.maximize();
       } catch {}
     });
 
-    const btnClose = makeTopBtn("onde-win-close", "Fermer", [
-      ["path", { d: "M6 6l12 12M18 6L6 18" }],
-    ], (ev) => {
+    const btnClose = el("button", { id: "onde-win-close", class: "onde-top-btn", title: "Fermer" });
+    btnClose.appendChild(icon("close", 16));
+    btnClose.addEventListener("click", (ev) => {
       try {
         if (typeof win.BrowserTryToCloseWindow === "function") win.BrowserTryToCloseWindow(ev);
-        else if (win.BrowserCommands && typeof win.BrowserCommands.tryToCloseWindow === "function") {
-          win.BrowserCommands.tryToCloseWindow(ev);
-        } else {
-          win.close();
-        }
+        else if (win.BrowserCommands?.tryToCloseWindow) win.BrowserCommands.tryToCloseWindow(ev);
+        else win.close();
       } catch {
         try { win.close(); } catch {}
       }
@@ -1167,22 +1554,16 @@
     winControls.appendChild(btnMax);
     winControls.appendChild(btnClose);
 
-    bar.appendChild(btnHome);
-    bar.appendChild(btnSidebar);
-    bar.appendChild(btnHistory);
-    bar.appendChild(btnDownloads);
-    bar.appendChild(btnSettings);
-    bar.appendChild(btnNewTab);
-    bar.appendChild(btnBack);
-    bar.appendChild(btnForward);
-    bar.appendChild(btnReload);
-    bar.appendChild(urlSlot);
+    bar.appendChild(leftSlot);
+    bar.appendChild(urlShell);
+    bar.appendChild(rightSlot);
+    bar.appendChild(ovfBtn);
     bar.appendChild(btnMenu);
     bar.appendChild(winControls);
 
     navBar.insertBefore(bar, navBar.firstChild);
+    renderToolbarSlots();
     syncMaximizeIcon();
-    syncNavButtons();
   }
 
   function forceVerticalTabsExpanded() {
@@ -1207,10 +1588,11 @@
         const st = doc.createElementNS(HTML_NS, "style");
         st.id = "onde-shadow-reset";
         st.textContent = `
-          :host { width: 100% !important; max-width: 100% !important; }
+          :host { width: 100% !important; max-width: 100% !important; height: auto !important; }
           .wrapper {
             width: 100% !important;
             max-width: 100% !important;
+            height: auto !important;
             padding: 0 !important;
             margin: 0 !important;
             -moz-window-dragging: no-drag !important;
@@ -1241,7 +1623,6 @@
       }
     }
 
-    // Fermer #sidebar-box natif s'il était resté ouvert d'une session précédente
     const sidebarBox = doc.getElementById("sidebar-box");
     if (sidebarBox && !sidebarBox.hidden) {
       try { if (win.SidebarController?.hide) win.SidebarController.hide(); } catch {}
@@ -1257,18 +1638,18 @@
 
     let shell = doc.getElementById("onde-sidebar-shell");
     if (!shell) {
-      shell = el("div", { id: "onde-sidebar-shell", "data-view": "tabs" });
+      shell = el("div", { id: "onde-sidebar-shell" });
       browserBox.insertBefore(shell, browserBox.firstChild);
     }
 
-    // Vue A : Onglets (1. Épinglés -> 2. Dossiers -> 3. Séparateur « Effacer » -> 4. Onglets temporaires)
-    let tabsView = doc.getElementById("onde-tabs-view");
-    if (!tabsView) {
-      tabsView = el("div", { id: "onde-tabs-view" });
+    if (!doc.getElementById("onde-tabs-view")) {
+      const tabsView = el("div", { id: "onde-tabs-view" });
 
+      // 1. Épinglés
       const pinnedSec = el("div", { id: "onde-pinned-section", "data-empty": "true" });
+      // 2. Dossiers et sous-dossiers
       const foldersSec = el("div", { id: "onde-folders-section", "data-empty": "true" });
-
+      // 3. Séparateur « Effacer »
       const divider = el("div", { id: "onde-clear-divider" });
       divider.appendChild(el("span", { class: "onde-divider-line" }));
       const clearBtn = el("button", {
@@ -1279,71 +1660,54 @@
       clearBtn.addEventListener("click", clearWorkspaceTabs);
       divider.appendChild(clearBtn);
 
-      const tempWrap = el("div", { id: "onde-temp-tabs-wrap" });
+      // 4. Onglets temporaires + ligne "+ Nouvel onglet" juste sous le dernier onglet
+      const tempScroll = el("div", { id: "onde-temp-tabs-scroll" });
       const nativeSidebar =
         doc.getElementById("sidebar-main") ||
         doc.querySelector("sidebar-main") ||
         doc.getElementById("vertical-tabs");
-      if (nativeSidebar) tempWrap.appendChild(nativeSidebar);
+      if (nativeSidebar) tempScroll.appendChild(nativeSidebar);
+
+      const inlineNewTabBtn = el("button", {
+        id: "onde-inline-newtab-btn",
+        class: "onde-sidebar-row",
+        title: "Nouvel onglet (Ctrl+T)",
+      });
+      inlineNewTabBtn.appendChild(icon("plus", 16));
+      inlineNewTabBtn.appendChild(el("span", { class: "onde-row-label", textContent: "Nouvel onglet" }));
+      inlineNewTabBtn.addEventListener("click", openOndeNewTab);
+      tempScroll.appendChild(inlineNewTabBtn);
 
       tabsView.appendChild(pinnedSec);
       tabsView.appendChild(foldersSec);
       tabsView.appendChild(divider);
-      tabsView.appendChild(tempWrap);
+      tabsView.appendChild(tempScroll);
       shell.appendChild(tabsView);
     }
 
-    // Vue B : Historique dans la barre latérale (même largeur 240 px que les onglets)
-    if (!doc.getElementById("onde-history-view")) {
-      const histView = el("div", { id: "onde-history-view" });
-      const histHeader = el("div", { class: "onde-sh-header" });
-      histHeader.appendChild(el("span", { class: "onde-sh-title", textContent: "Historique" }));
-
-      const hdrActions = el("div", { style: "display:inline-flex;align-items:center;gap:4px;" });
-      const graphBtn = el("button", {
-        class: "onde-sh-mini-btn",
-        title: "Ouvrir le graphe Obsidian complet (Ctrl+Shift+H)",
-        textContent: "Graphe",
-      });
-      graphBtn.addEventListener("click", () => {
-        if (win.OndeHistoryGraph) win.OndeHistoryGraph.open();
-      });
-      const closeHistBtn = el("button", {
-        class: "onde-sh-mini-btn",
-        title: "Retour aux onglets",
-        textContent: "✕",
-      });
-      closeHistBtn.addEventListener("click", () => toggleSidebarHistory("tabs"));
-      hdrActions.appendChild(graphBtn);
-      hdrActions.appendChild(closeHistBtn);
-      histHeader.appendChild(hdrActions);
-
-      const filterInput = el("input", {
-        id: "onde-sh-filter",
-        type: "text",
-        placeholder: "Filtrer l'historique…",
-      });
-      filterInput.addEventListener("input", () => renderSidebarHistory(filterInput.value));
-
-      const tree = el("div", { id: "onde-sh-tree" });
-      histView.appendChild(histHeader);
-      histView.appendChild(filterInput);
-      histView.appendChild(tree);
-      shell.appendChild(histView);
-    }
-
-    // En bas de la barre latérale : uniquement les espaces et le « + »
+    // 5. En bas : Bibliothèque, icônes des espaces, "+"
     if (!doc.getElementById("onde-sidebar-bottom")) {
       const bottom = el("div", { id: "onde-sidebar-bottom" });
+
+      const libBtn = el("button", {
+        id: "onde-btn-lib-footer",
+        class: "onde-ws-add-btn",
+        title: "Bibliothèque & Historique (Ctrl+H)",
+      });
+      libBtn.appendChild(icon("library", 16));
+      libBtn.addEventListener("click", () => openOndeLibrary("history"));
+
       const dock = el("div", { id: "onde-ws-dock" });
+
       const addWsBtn = el("button", {
         id: "onde-ws-add-right",
         class: "onde-ws-add-btn",
-        title: "Créer un espace de travail",
+        title: "Nouvel espace de travail",
       });
-      addWsBtn.appendChild(svgIcon([["path", { d: "M12 5v14M5 12h14" }]], 16));
+      addWsBtn.appendChild(icon("plus", 16));
       addWsBtn.addEventListener("click", openWorkspaceModal);
 
+      bottom.appendChild(libBtn);
       bottom.appendChild(dock);
       bottom.appendChild(addWsBtn);
       shell.appendChild(bottom);
@@ -1351,6 +1715,7 @@
 
     forceVerticalTabsExpanded();
     setupQuickMenu();
+    setupSitePopover();
     setupWorkspaceModal();
     setupFolderModal();
     setupTabContextMenuHook();
@@ -1372,7 +1737,7 @@
     mkFolderItem.setAttribute("label", "Nouveau dossier avec cet onglet…");
     mkFolderItem.addEventListener("command", () => {
       const targetTab = win.TabContextMenu?.contextTab || win.gBrowser?.selectedTab;
-      openFolderModal(targetTab);
+      openFolderModal(targetTab, "");
     });
 
     ctx.appendChild(sep);
@@ -1380,24 +1745,112 @@
   }
 
   // ========================================================================
-  // 8. Palette de commandes et onglets (Ctrl+K)
+  // 9. PALETTE Ctrl+T et Ctrl+L (~750 px centrée, 5 suggestions avec vrais favicons)
   // ========================================================================
   let paletteItems = [];
   let paletteIndex = 0;
+  let paletteMode = "newtab"; // "newtab" (Ctrl+T) | "current" (Ctrl+L)
+
+  const SEARCH_ENGINES = {
+    google: "https://www.google.com/search?q=",
+    ddg: "https://duckduckgo.com/?q=",
+    qwant: "https://www.qwant.com/?q=",
+    wiki: "https://fr.wikipedia.org/w/index.php?search=",
+    yt: "https://www.youtube.com/results?search_query=",
+  };
+
+  function isLikelyUrl(q) {
+    if (/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(q)) return true;
+    if (/^(about|chrome):/i.test(q)) return true;
+    return !/\s/.test(q) && /\.[a-z]{2,}(\/|$)/i.test(q);
+  }
+
+  function queryHistoryForPalette(filter, limit = 8) {
+    const out = [];
+    try {
+      const historySvc = Cc["@mozilla.org/browser/nav-history-service;1"].getService(Ci.nsINavHistoryService);
+      const q = historySvc.getNewQuery();
+      if (filter) q.searchTerms = filter;
+      const opts = historySvc.getNewQueryOptions();
+      opts.sortingMode = opts.SORT_BY_FRECENCY_DESCENDING;
+      opts.maxResults = limit;
+      const res = historySvc.executeQuery(q, opts);
+      const rootNode = res.root;
+      rootNode.containerOpen = true;
+      for (let i = 0; i < rootNode.childCount; i++) {
+        const n = rootNode.getChild(i);
+        if (!n.uri || n.uri.startsWith("about:") || n.uri.startsWith("moz-extension:")) continue;
+        out.push({ title: n.title || n.uri, url: n.uri });
+      }
+      rootNode.containerOpen = false;
+    } catch {}
+    return out;
+  }
+
+  function navigateFromPalette(url) {
+    if (!win.gBrowser || !url) return;
+    if (paletteMode === "newtab") {
+      const t = win.gBrowser.addTrustedTab(url);
+      t.dataset.ondeWorkspace = activeWorkspaceId;
+      win.gBrowser.selectedTab = t;
+    } else {
+      try {
+        win.gBrowser.selectedBrowser.loadURI(Services.io.newURI(url), {
+          triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal(),
+        });
+      } catch {
+        const t = win.gBrowser.addTrustedTab(url);
+        t.dataset.ondeWorkspace = activeWorkspaceId;
+        win.gBrowser.selectedTab = t;
+      }
+    }
+  }
 
   function buildPaletteItems(query) {
-    const q = (query || "").trim().toLowerCase();
+    const raw = (query || "").trim();
+    const q = raw.toLowerCase();
     const items = [];
+    const seenUrls = new Set();
 
+    const cfg = win.OndeCustomizer ? win.OndeCustomizer.getConfig() : {};
+    const engineBase = SEARCH_ENGINES[cfg.defaultEngine] || SEARCH_ENGINES.google;
+
+    // 1) Action directe de saisie en tête si l'utilisateur écrit
+    if (raw) {
+      if (isLikelyUrl(raw)) {
+        const targetUrl = /^[a-zA-Z][a-zA-Z0-9+.-]*:/i.test(raw) ? raw : `https://${raw}`;
+        seenUrls.add(targetUrl);
+        items.push({
+          title: `Ouvrir ${raw}`,
+          url: targetUrl,
+          iconUrl: "",
+          run: () => navigateFromPalette(targetUrl),
+        });
+      } else {
+        const searchUrl = engineBase + encodeURIComponent(raw);
+        items.push({
+          title: `Rechercher « ${raw} » sur le Web`,
+          url: "google.com/search",
+          iconUrl: "https://www.google.com/favicon.ico",
+          run: () => navigateFromPalette(searchUrl),
+        });
+      }
+    }
+
+    // 2) Onglets ouverts correspondants
     if (win.gBrowser) {
       for (const tab of win.gBrowser.tabs) {
-        const title = tab.dataset.ondeCustomTitle || tab.label || "Onglet";
+        if (items.length >= 5) break;
         const url = tab.linkedBrowser?.currentURI?.spec || "";
-        const ws = workspaces.find((w) => w.id === tab.dataset.ondeWorkspace);
+        if (!url || url === "about:blank" || seenUrls.has(url)) continue;
+        const title = tab.dataset.ondeCustomTitle || tab.label || url;
         if (!q || title.toLowerCase().includes(q) || url.toLowerCase().includes(q)) {
+          seenUrls.add(url);
           items.push({
-            label: title,
-            badge: ws ? `Onglet · ${ws.name}` : "Onglet",
+            title,
+            url: url.replace(/^https?:\/\/(www\.)?/, ""),
+            rawUrl: url,
+            iconUrl: tab.getAttribute("image") || "",
             run: () => {
               if (tab.dataset.ondeWorkspace && tab.dataset.ondeWorkspace !== activeWorkspaceId) {
                 switchWorkspace(tab.dataset.ondeWorkspace);
@@ -1409,34 +1862,46 @@
       }
     }
 
-    for (const ws of workspaces) {
-      if (!q || ws.name.toLowerCase().includes(q) || "espace".includes(q)) {
+    // 3) Historique réel Gecko avec vrais favicons
+    if (items.length < 5) {
+      for (const h of queryHistoryForPalette(raw, 10)) {
+        if (items.length >= 5) break;
+        if (seenUrls.has(h.url)) continue;
+        seenUrls.add(h.url);
         items.push({
-          label: `Espace : ${ws.emoji ? ws.emoji + " " : ""}${ws.name}`,
-          badge: "Espace",
-          run: () => switchWorkspace(ws.id),
+          title: h.title,
+          url: h.url.replace(/^https?:\/\/(www\.)?/, ""),
+          rawUrl: h.url,
+          iconUrl: "",
+          run: () => navigateFromPalette(h.url),
         });
       }
     }
 
-    const commands = [
-      { label: "Historique dans la barre latérale", badge: "Ctrl+H", run: () => toggleSidebarHistory() },
-      { label: "Graphe d'historique Obsidian", badge: "Ctrl+Shift+H", run: () => { if (win.OndeHistoryGraph) win.OndeHistoryGraph.open(); } },
-      { label: "Nouveau dossier d'onglets…", badge: "Dossier", run: () => openFolderModal(win.gBrowser?.selectedTab) },
-      { label: "Personnaliser Onde", badge: "Ctrl+Alt+P", run: () => { if (win.OndeCustomizer) win.OndeCustomizer.open(); } },
-      { label: compactMode ? "Afficher la barre latérale" : "Masquer la barre latérale (mode compact)", badge: "Ctrl+Alt+C", run: () => applyCompactMode(!compactMode) },
-      { label: splitTabs ? "Quitter l'écran partagé" : "Écran partagé côte à côte", badge: "Ctrl+Alt+S", run: () => toggleSplitScreen("horizontal") },
-      { label: "Nouvel onglet", badge: "Ctrl+T", run: openOndeNewTab },
-      { label: "Paramètres d'Onde", badge: "Réglages", run: openOndeSettings },
+    // 4) Suggestions de secours pour toujours présenter 5 lignes propres
+    const fallbacks = [
+      { title: "Page d'accueil Onde", url: "onde://accueil", rawUrl: ONDE_NEWTAB_URL },
+      { title: "Bibliothèque & Historique", url: "onde://bibliothèque", rawUrl: `${ONDE_LIBRARY_URL}#history` },
+      { title: "Espaces de travail en colonnes", url: "onde://espaces", rawUrl: `${ONDE_LIBRARY_URL}#spaces` },
+      { title: "Paramètres d'Onde", url: "onde://paramètres", rawUrl: ONDE_SETTINGS_URL },
+      { title: "Wikipédia — Encyclopédie libre", url: "fr.wikipedia.org", rawUrl: "https://fr.wikipedia.org" },
     ];
-
-    for (const cmd of commands) {
-      if (!q || cmd.label.toLowerCase().includes(q) || cmd.badge.toLowerCase().includes(q)) {
-        items.push(cmd);
+    for (const fb of fallbacks) {
+      if (items.length >= 5) break;
+      if (seenUrls.has(fb.rawUrl)) continue;
+      if (!q || fb.title.toLowerCase().includes(q) || fb.url.toLowerCase().includes(q)) {
+        seenUrls.add(fb.rawUrl);
+        items.push({
+          title: fb.title,
+          url: fb.url,
+          rawUrl: fb.rawUrl,
+          iconUrl: "",
+          run: () => navigateFromPalette(fb.rawUrl),
+        });
       }
     }
 
-    return items.slice(0, 12);
+    return items.slice(0, 5);
   }
 
   function renderPaletteList() {
@@ -1448,8 +1913,9 @@
         class: "onde-palette-item",
         "data-selected": idx === paletteIndex ? "true" : "false",
       });
-      row.appendChild(el("span", { textContent: item.label, style: "overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" }));
-      row.appendChild(el("span", { class: "onde-palette-badge", textContent: item.badge }));
+      row.appendChild(favNode(item.rawUrl || `https://${item.url}`, item.iconUrl || ""));
+      row.appendChild(el("span", { class: "onde-palette-title", textContent: item.title }));
+      row.appendChild(el("span", { class: "onde-palette-url", textContent: item.url }));
       row.addEventListener("click", () => { closePalette(); item.run(); });
       list.appendChild(row);
     });
@@ -1460,27 +1926,45 @@
     if (bd) bd.removeAttribute("data-open");
   }
 
-  function openPalette() {
+  function openPalette(mode = "newtab") {
+    paletteMode = mode;
     const bd = doc.getElementById("onde-palette-backdrop");
     const input = doc.getElementById("onde-palette-input");
     if (!bd || !input) return;
+
     bd.setAttribute("data-open", "true");
-    input.value = "";
+    const curSpec = win.gBrowser?.selectedBrowser?.currentURI?.spec || "";
+    if (mode === "current" && curSpec && !curSpec.startsWith("chrome://onde/content/newtab.html") && curSpec !== "about:blank") {
+      input.value = curSpec;
+    } else {
+      input.value = "";
+    }
+    input.setAttribute(
+      "placeholder",
+      mode === "newtab"
+        ? "Nouvel onglet — Rechercher ou saisir une adresse…"
+        : "Rechercher avec Google ou saisir une adresse…"
+    );
+
     paletteIndex = 0;
-    paletteItems = buildPaletteItems("");
+    paletteItems = buildPaletteItems(mode === "current" ? "" : input.value);
     renderPaletteList();
     input.focus();
+    input.select();
   }
 
   function setupPalette() {
     if (doc.getElementById("onde-palette-backdrop")) return;
     const bd = el("div", { id: "onde-palette-backdrop" });
     const box = el("div", { id: "onde-palette" });
+    const topRow = el("div", { class: "onde-palette-top" });
+    topRow.appendChild(icon("search", 16));
     const input = el("input", {
       id: "onde-palette-input",
       type: "text",
-      placeholder: "Rechercher un onglet, l'historique ou une commande…",
+      placeholder: "Rechercher avec Google ou saisir une adresse…",
     });
+    topRow.appendChild(input);
     const list = el("div", { id: "onde-palette-list" });
 
     bd.addEventListener("click", (ev) => { if (ev.target === bd) closePalette(); });
@@ -1490,8 +1974,10 @@
       renderPaletteList();
     });
     input.addEventListener("keydown", (ev) => {
-      if (ev.key === "Escape") { ev.preventDefault(); closePalette(); }
-      else if (ev.key === "ArrowDown" && paletteItems.length) {
+      if (ev.key === "Escape") {
+        ev.preventDefault();
+        closePalette();
+      } else if (ev.key === "ArrowDown" && paletteItems.length) {
         ev.preventDefault();
         paletteIndex = (paletteIndex + 1) % paletteItems.length;
         renderPaletteList();
@@ -1501,20 +1987,25 @@
         renderPaletteList();
       } else if (ev.key === "Enter") {
         ev.preventDefault();
-        const item = paletteItems[paletteIndex];
+        const raw = input.value.trim();
+        const selected = paletteItems[paletteIndex];
         closePalette();
-        if (item) item.run();
+        if (!raw && paletteMode === "newtab" && paletteIndex === 0) {
+          openOndeNewTab();
+        } else if (selected) {
+          selected.run();
+        }
       }
     });
 
-    box.appendChild(input);
+    box.appendChild(topRow);
     box.appendChild(list);
     bd.appendChild(box);
     root.appendChild(bd);
   }
 
   // ========================================================================
-  // 9. Événements onglets, renommage double-clic, MRU et raccourcis clavier
+  // 10. Événements onglets, renommage double-clic, MRU & raccourcis configurables
   // ========================================================================
   const tabMruStack = [];
 
@@ -1531,11 +2022,7 @@
     if (!labelEl || labelEl.parentNode.querySelector(".onde-tab-rename-input")) return;
 
     const orig = tab.dataset.ondeCustomTitle || tab.label || "";
-    const input = el("input", {
-      type: "text",
-      class: "onde-tab-rename-input",
-      value: orig,
-    });
+    const input = el("input", { type: "text", class: "onde-tab-rename-input", value: orig });
 
     labelEl.style.display = "none";
     labelEl.parentNode.insertBefore(input, labelEl);
@@ -1554,9 +2041,7 @@
         labelEl.textContent = val;
       } else {
         delete tab.dataset.ondeCustomTitle;
-        if (tab.linkedBrowser && tab.linkedBrowser.contentTitle) {
-          tab.setAttribute("label", tab.linkedBrowser.contentTitle);
-        }
+        if (tab.linkedBrowser?.contentTitle) tab.setAttribute("label", tab.linkedBrowser.contentTitle);
       }
       renderPinnedSection();
       renderFoldersSection();
@@ -1583,6 +2068,21 @@
     } catch {}
   }
 
+  function matchesShortcut(ev, comboStr) {
+    if (!comboStr) return false;
+    const parts = comboStr.toLowerCase().split("+").map((s) => s.trim());
+    const needCtrl = parts.includes("ctrl");
+    const needAlt = parts.includes("alt");
+    const needShift = parts.includes("shift");
+    const mainKey = parts.find((p) => p !== "ctrl" && p !== "alt" && p !== "shift") || "";
+    return (
+      !!ev.ctrlKey === needCtrl &&
+      !!ev.altKey === needAlt &&
+      !!ev.shiftKey === needShift &&
+      (ev.key || "").toLowerCase() === mainKey
+    );
+  }
+
   function bindEvents() {
     win.addEventListener("sizemodechange", syncMaximizeIcon);
 
@@ -1594,9 +2094,7 @@
 
       if (win.gBrowser.addTabsProgressListener) {
         win.gBrowser.addTabsProgressListener({
-          onLocationChange() {
-            syncNavButtons();
-          },
+          onLocationChange() { syncNavButtons(); },
         });
       }
 
@@ -1610,15 +2108,10 @@
       });
 
       win.gBrowser.tabContainer.addEventListener("TabSelect", () => {
-        const sel = win.gBrowser.selectedTab;
-        recordTabFocus(sel);
+        recordTabFocus(win.gBrowser.selectedTab);
         syncNavButtons();
         renderPinnedSection();
         renderFoldersSection();
-        if (splitTabs) {
-          if (!splitTabs.includes(sel)) clearSplitScreen();
-          else updateSplitFocusHighlight();
-        }
       });
 
       win.gBrowser.tabContainer.addEventListener("TabPinned", () => {
@@ -1635,8 +2128,8 @@
         const closed = ev.target;
         const idx = tabMruStack.indexOf(closed);
         if (idx !== -1) tabMruStack.splice(idx, 1);
-
         if (splitTabs && splitTabs.includes(closed)) clearSplitScreen();
+
         win.setTimeout(() => {
           renderPinnedSection();
           renderFoldersSection();
@@ -1645,17 +2138,9 @@
         if (closed === win.gBrowser.selectedTab) {
           for (let i = tabMruStack.length - 1; i >= 0; i--) {
             const candidate = tabMruStack[i];
-            if (
-              candidate &&
-              candidate !== closed &&
-              !candidate.closing &&
-              candidate.parentNode &&
-              candidate.getAttribute("onde-ws-hidden") !== "true"
-            ) {
+            if (candidate && candidate !== closed && !candidate.closing && candidate.parentNode && candidate.getAttribute("onde-ws-hidden") !== "true") {
               win.setTimeout(() => {
-                if (candidate.parentNode && !candidate.closing) {
-                  win.gBrowser.selectedTab = candidate;
-                }
+                if (candidate.parentNode && !candidate.closing) win.gBrowser.selectedTab = candidate;
               }, 0);
               break;
             }
@@ -1675,7 +2160,7 @@
       });
 
       win.gBrowser.tabContainer.addEventListener("dblclick", (ev) => {
-        const tab = ev.target && ev.target.closest ? ev.target.closest(".tabbrowser-tab") : null;
+        const tab = ev.target?.closest ? ev.target.closest(".tabbrowser-tab") : null;
         if (tab && !ev.target.closest(".tab-close-button")) {
           ev.preventDefault();
           ev.stopPropagation();
@@ -1686,18 +2171,25 @@
 
     win.addEventListener("keydown", (ev) => {
       if (ev.key === "Escape") {
-        if (win.OndeHistoryGraph && win.OndeHistoryGraph.isOpen()) {
+        const pal = doc.getElementById("onde-palette-backdrop");
+        if (pal && pal.getAttribute("data-open") === "true") {
+          ev.preventDefault();
+          closePalette();
+          return;
+        }
+        if (isCustomizingToolbar) {
+          ev.preventDefault();
+          toggleToolbarCustomizer(false);
+          return;
+        }
+        if (win.OndeHistoryGraph?.isOpen()) {
           ev.preventDefault();
           win.OndeHistoryGraph.close();
           return;
         }
-        if (win.OndeCustomizer && win.OndeCustomizer.isOpen()) {
-          ev.preventDefault();
-          win.OndeCustomizer.close();
-          return;
-        }
       }
-      // Alt+1 à Alt+9 : changer d'espace de travail
+
+      // Alt+1..9 : changement rapide d'espace
       if (ev.altKey && !ev.ctrlKey && !ev.shiftKey && ev.key >= "1" && ev.key <= "9") {
         const idx = parseInt(ev.key, 10) - 1;
         if (workspaces[idx]) {
@@ -1706,24 +2198,36 @@
           return;
         }
       }
-      // Ctrl+H : historique intégré dans la barre latérale (240 px, sans ouvrir le panneau natif 338 px)
-      if (ev.ctrlKey && !ev.altKey && !ev.shiftKey && ev.key.toLowerCase() === "h") {
+
+      const sc = win.OndeCustomizer ? win.OndeCustomizer.getShortcuts() : {
+        paletteNewTab: "Ctrl+T",
+        paletteAddress: "Ctrl+L",
+        library: "Ctrl+H",
+        graph: "Ctrl+Shift+H",
+        compact: "Ctrl+Alt+C",
+        split: "Ctrl+Alt+S",
+        toolbarCustomize: "Ctrl+Alt+T",
+      };
+
+      if (matchesShortcut(ev, sc.paletteNewTab)) {
         ev.preventDefault();
         ev.stopPropagation();
-        toggleSidebarHistory();
+        openPalette("newtab");
         return;
       }
-      // Ctrl+K : palette de commandes
-      if (ev.ctrlKey && !ev.altKey && !ev.shiftKey && ev.key.toLowerCase() === "k") {
+      if (matchesShortcut(ev, sc.paletteAddress) || (ev.ctrlKey && !ev.altKey && !ev.shiftKey && ev.key.toLowerCase() === "k")) {
         ev.preventDefault();
         ev.stopPropagation();
-        const bd = doc.getElementById("onde-palette-backdrop");
-        if (bd && bd.getAttribute("data-open") === "true") closePalette();
-        else openPalette();
+        openPalette("current");
         return;
       }
-      // Ctrl+Shift+H : graphe d'historique Obsidian plein écran
-      if (ev.ctrlKey && ev.shiftKey && !ev.altKey && ev.key.toLowerCase() === "h") {
+      if (matchesShortcut(ev, sc.library)) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        openOndeLibrary("history");
+        return;
+      }
+      if (matchesShortcut(ev, sc.graph)) {
         ev.preventDefault();
         ev.stopPropagation();
         if (win.OndeHistoryGraph) {
@@ -1732,36 +2236,78 @@
         }
         return;
       }
-      if (ev.ctrlKey && ev.altKey && !ev.shiftKey) {
-        const k = ev.key.toLowerCase();
-        if (k === "c") { ev.preventDefault(); applyCompactMode(!compactMode); }
-        else if (k === "s") { ev.preventDefault(); toggleSplitScreen("horizontal"); }
-        else if (k === "p") {
-          ev.preventDefault();
-          if (win.OndeCustomizer) {
-            if (win.OndeCustomizer.isOpen()) win.OndeCustomizer.close();
-            else win.OndeCustomizer.open();
-          }
-        }
+      if (matchesShortcut(ev, sc.compact)) {
+        ev.preventDefault();
+        applyCompactMode(!compactMode);
+        return;
+      }
+      if (matchesShortcut(ev, sc.split)) {
+        ev.preventDefault();
+        toggleSplitScreen("horizontal");
+        return;
+      }
+      if (matchesShortcut(ev, sc.toolbarCustomize)) {
+        ev.preventDefault();
+        toggleToolbarCustomizer();
       }
     }, true);
   }
 
+  // API complète exposée aux pages internes (library.html, settings.html)
   win.OndeUI = {
-    getWorkspaces: () => workspaces,
+    getWorkspaces: () => workspaces.map((w) => Object.assign({}, w)),
     setWorkspaces: (list) => {
+      if (!Array.isArray(list) || list.length === 0) return;
       workspaces = list;
       saveWorkspaces(workspaces);
       if (!workspaces.some((w) => w.id === activeWorkspaceId)) activeWorkspaceId = workspaces[0].id;
       applyWorkspaceFilter(false);
     },
     getActiveWorkspace,
+    getActiveWorkspaceId: () => activeWorkspaceId,
+    switchWorkspace,
     updateActiveWorkspace,
-    repositionUrlbar,
-    syncThemeButton: () => {},
+    updateWorkspaceById,
+    createWorkspace,
+    deleteWorkspace,
+    reapplyWorkspaceHue,
+    getTabsForWorkspace: (wsId) => {
+      if (!win.gBrowser) return [];
+      return Array.from(win.gBrowser.tabs)
+        .filter((t) => !t.closing && (t.dataset.ondeWorkspace || activeWorkspaceId) === wsId)
+        .map((t, idx) => ({
+          index: idx,
+          tabRef: t,
+          title: t.dataset.ondeCustomTitle || t.label || "Onglet",
+          url: t.linkedBrowser?.currentURI?.spec || "",
+          iconUrl: t.getAttribute("image") || "",
+          selected: t === win.gBrowser.selectedTab,
+          pinned: !!t.pinned,
+          soundPlaying: !!t.soundPlaying,
+        }));
+    },
+    moveTabToWorkspace: (tabRef, targetWsId) => {
+      if (!tabRef || !workspaces.some((w) => w.id === targetWsId)) return;
+      tabRef.dataset.ondeWorkspace = targetWsId;
+      applyWorkspaceFilter(true);
+    },
+    focusTab: (tabRef) => {
+      if (!tabRef || !win.gBrowser) return;
+      if (tabRef.dataset.ondeWorkspace && tabRef.dataset.ondeWorkspace !== activeWorkspaceId) {
+        switchWorkspace(tabRef.dataset.ondeWorkspace);
+      }
+      win.gBrowser.selectedTab = tabRef;
+    },
+    closeTab: (tabRef) => {
+      if (!tabRef || !win.gBrowser) return;
+      try { win.gBrowser.removeTab(tabRef); } catch {}
+    },
+    getCompactMode: () => compactMode,
     setCompactMode: applyCompactMode,
+    openLibrary: openOndeLibrary,
     openSettings: openOndeSettings,
-    toggleSidebarHistory,
+    openPalette,
+    toggleToolbarCustomizer,
   };
 
   try {
@@ -1777,15 +2323,16 @@
       doc.getElementById("onde-sidebar-shell") &&
       doc.getElementById("onde-top-bar") &&
       doc.getElementById("onde-win-close") &&
-      doc.getElementById("onde-history-view") &&
-      doc.getElementById("onde-clear-btn")
+      doc.getElementById("onde-inline-newtab-btn") &&
+      doc.getElementById("onde-site-menu-btn") &&
+      doc.getElementById("onde-palette-backdrop")
     );
     const hasUrlbar = !!doc.querySelector("#onde-top-urlbar #urlbar-container");
     if (hasSidebar && hasUrlbar) {
       root.setAttribute("onde-ui-ready", "true");
     }
 
-    // Journal de vérification pour le test automatique CI
+    // Journal de vérification pour le test automatique CI Windows
     try {
       const env = Cc["@mozilla.org/process/environment;1"].getService(Ci.nsIEnvironment);
       const uiLog = env.get("ONDE_UI_LOG");

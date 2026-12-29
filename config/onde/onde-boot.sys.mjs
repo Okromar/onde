@@ -8,6 +8,7 @@ try {
 } catch {}
 
 const MODULE_URIS = [
+  "chrome://onde/content/onde-icons.js",
   "chrome://onde/content/onde-history-graph.js",
   "chrome://onde/content/onde-customize.js",
   "chrome://onde/content/onde-ui.js",

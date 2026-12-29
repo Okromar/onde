@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bibliothèque — Onde</title>
+  <link rel="stylesheet" href="chrome://onde/content/library.css" />
+</head>
+<body>
+  <div class="lib-shell">
+    <!-- Colonne gauche des sections (Point 4 / image 4) -->
+    <aside class="lib-rail" aria-label="Sections de la bibliothèque">
+      <div class="lib-brand">
+        <span id="lib-brand-icon" class="lib-icon"></span>
+        <h1 class="lib-brand-title">Bibliothèque</h1>
+      </div>
+
+      <nav class="lib-nav" id="lib-nav">
+        <button type="button" class="lib-nav-btn" data-section="downloads">
+          <span class="lib-icon" data-icon="downloads"></span>
+          <span>Téléchargements</span>
+        </button>
+        <button type="button" class="lib-nav-btn" data-section="media">
+          <span class="lib-icon" data-icon="media"></span>
+          <span>Médias</span>
+        </button>
+        <button type="button" class="lib-nav-btn" data-section="spaces">
+          <span class="lib-icon" data-icon="spaces"></span>
+          <span>Espaces</span>
+        </button>
+        <button type="button" class="lib-nav-btn" data-section="history" data-active="true">
+          <span class="lib-icon" data-icon="history"></span>
+          <span>Historique</span>
+        </button>
+        <button type="button" class="lib-nav-btn" data-section="appearance">
+          <span class="lib-icon" data-icon="appearance"></span>
+          <span>Apparence</span>
+        </button>
+      </nav>
+    </aside>
+
+    <!-- Colonne droite : recherche, filtres et contenu dynamique -->
+    <main class="lib-main">
+      <header class="lib-header">
+        <h2 id="lib-section-title" class="lib-section-title">Historique</h2>
+
+        <div class="lib-controls" id="lib-controls">
+          <div class="lib-search-box" id="lib-search-wrap">
+            <span class="lib-icon" data-icon="search"></span>
+            <input
+              id="lib-search-input"
+              type="text"
+              placeholder="Rechercher par titre ou adresse…"
+              autocomplete="off"
+            />
+          </div>
+
+          <!-- Bascule Liste / Graphe (uniquement pour Historique) -->
+          <div class="lib-segmented" id="hist-view-switch">
+            <button type="button" class="lib-seg-btn" data-hview="list" data-active="true">Liste</button>
+            <button type="button" class="lib-seg-btn" data-hview="graph">Graphe</button>
+          </div>
+
+          <!-- Filtre de période personnalisé (zéro <select> natif, modèle image 8) -->
+          <div class="onde-dropdown" id="lib-filter-dd">
+            <button type="button" class="onde-dropdown-btn" id="lib-filter-btn">
+              <span id="lib-filter-label">7 jours</span>
+              <span class="lib-icon" data-icon="chevronDown"></span>
+            </button>
+            <div class="onde-dropdown-menu" id="lib-filter-menu"></div>
+          </div>
+        </div>
+      </header>
+
+      <section id="lib-content" class="lib-content"></section>
+    </main>
+  </div>
+
+  <script src="chrome://onde/content/onde-icons.js"></script>
+  <script src="chrome://onde/content/library.js"></script>
+</body>
+</html>

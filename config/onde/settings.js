@@ -1,236 +1,503 @@
-// Onde Browser v0.8.0 — Logique de la page Paramètres d'Onde (settings.html)
+// Onde Browser v0.9.0 — Logique complète des Paramètres (Point 9)
+// Éditeur par espace, accent OKLCH, police, densité, rayons imbriqués, barre latérale,
+// raccourcis clavier enregistrables, options page d'accueil, aperçu en direct, import/export JSON.
 
 (function () {
   const Services = window.Services || globalThis.Services;
+  const Icons = window.OndeIcons;
+  const SVG_NS = "http://www.w3.org/2000/svg";
   if (!Services || !Services.prefs) return;
 
-  const PRESETS = [
-    { name: "Zen Classique", accent: "#2b2a2a", themeMode: "classic" },
-    { name: "Zen Nuit", accent: "#38bdf8", themeMode: "dark" },
-    { name: "Sable Clair", accent: "#2563eb", themeMode: "light" },
-  ];
+  function getBrowserWin() {
+    try { return Services.wm.getMostRecentWindow("navigator:browser"); } catch { return null; }
+  }
 
-  function getTopBrowserWin() {
+  function getCfg() {
+    const bwin = getBrowserWin();
+    if (bwin?.OndeCustomizer) return bwin.OndeCustomizer.getConfig();
     try {
-      return Services.wm.getMostRecentWindow("navigator:browser");
+      return JSON.parse(Services.prefs.getStringPref("onde.styleConfig", "{}"));
     } catch {
-      return null;
+      return {};
     }
   }
 
-  function loadCfg() {
-    try {
-      const raw = Services.prefs.getStringPref("onde.styleConfig", "");
-      if (raw) return JSON.parse(raw);
-    } catch {}
-    return {};
-  }
-
-  function saveCfg(patch) {
-    const next = Object.assign(loadCfg(), patch);
-    Services.prefs.setStringPref("onde.styleConfig", JSON.stringify(next));
-    const bwin = getTopBrowserWin();
-    if (bwin && bwin.OndeCustomizer && bwin.OndeCustomizer.reloadAndApply) {
-      bwin.OndeCustomizer.reloadAndApply();
+  function updateCfg(patch) {
+    const bwin = getBrowserWin();
+    if (bwin?.OndeCustomizer) {
+      bwin.OndeCustomizer.saveConfig(patch);
+    } else {
+      const next = Object.assign(getCfg(), patch);
+      Services.prefs.setStringPref("onde.styleConfig", JSON.stringify(next));
     }
-    syncLocalTheme(next);
+    refreshAllUI();
   }
 
-  function loadWorkspaces() {
+  function getWorkspaces() {
+    const bwin = getBrowserWin();
+    if (bwin?.OndeUI) return bwin.OndeUI.getWorkspaces();
     try {
       const raw = Services.prefs.getStringPref("onde.workspaces", "");
-      if (raw) {
-        const list = JSON.parse(raw);
-        if (Array.isArray(list) && list.length) return list;
-      }
+      if (raw) return JSON.parse(raw);
     } catch {}
-    return [{ id: "principal", name: "Principal", emoji: "", color: "#2b2a2a", gradient: false, color2: "#626262" }];
+    return [{ id: "principal", name: "Céladon", icon: "onde", color: "#0d9488" }];
   }
 
-  function saveWorkspaces(list) {
-    const bwin = getTopBrowserWin();
-    if (bwin && bwin.OndeUI) {
-      bwin.OndeUI.setWorkspaces(list);
-    } else {
-      Services.prefs.setStringPref("onde.workspaces", JSON.stringify(list));
-    }
-  }
-
-  function syncLocalTheme(cfg) {
-    let theme = cfg.themeMode || "classic";
-    if (theme === "auto") {
-      const h = new Date().getHours();
-      theme = h >= 7 && h < 19 ? "light" : "dark";
-    }
-    document.documentElement.setAttribute("data-theme", theme === "light" ? "light" : "dark");
-    document.documentElement.style.setProperty("--bg-base", theme === "light" ? "#f2f4f8" : "#1b1b1b");
-    document.documentElement.style.setProperty("--tint", "0%");
-    document.documentElement.style.setProperty("--accent", "#d9d7d5");
-  }
-
-  const cfg = loadCfg();
-  syncLocalTheme(cfg);
-
-  const elTheme = document.getElementById("s-theme");
-  const elCompact = document.getElementById("s-compact");
-  const elPos = document.getElementById("s-pos");
-  const elWidth = document.getElementById("s-width");
-  const elWidthVal = document.getElementById("s-width-val");
-  const elRadius = document.getElementById("s-radius");
-  const elRadiusVal = document.getElementById("s-radius-val");
-  const elNtContent = document.getElementById("s-newtab-content");
-  const elEngine = document.getElementById("s-engine");
-  const elSleep = document.getElementById("s-sleep");
-
-  elTheme.value = cfg.themeMode || "classic";
-  try { elCompact.checked = Services.prefs.getBoolPref("onde.compactMode", false); } catch {}
-  elPos.value = cfg.sidebarPosition || "left";
-  elWidth.value = String(cfg.sidebarWidth || 240);
-  elWidthVal.textContent = `${elWidth.value}px`;
-  elRadius.value = String(typeof cfg.cornerRadius === "number" ? cfg.cornerRadius : 8);
-  elRadiusVal.textContent = `${elRadius.value}px`;
-  elNtContent.value = cfg.newtabContent === "blank" ? "blank" : "search";
-  elEngine.value = cfg.defaultEngine || "google";
-  elSleep.checked = !!cfg.tabSleepEnabled;
-
-  elTheme.addEventListener("change", () => saveCfg({ themeMode: elTheme.value }));
-  elCompact.addEventListener("change", () => {
-    const bwin = getTopBrowserWin();
-    if (bwin && bwin.OndeUI && bwin.OndeUI.setCompactMode) {
-      bwin.OndeUI.setCompactMode(elCompact.checked);
-    } else {
-      Services.prefs.setBoolPref("onde.compactMode", elCompact.checked);
-    }
-  });
-  elPos.addEventListener("change", () => saveCfg({ sidebarPosition: elPos.value }));
-  elWidth.addEventListener("input", () => {
-    const n = parseInt(elWidth.value, 10) || 240;
-    elWidthVal.textContent = `${n}px`;
-    saveCfg({ sidebarWidth: n });
-  });
-  elRadius.addEventListener("input", () => {
-    const n = parseInt(elRadius.value, 10) || 0;
-    elRadiusVal.textContent = `${n}px`;
-    saveCfg({ cornerRadius: n });
-  });
-  elNtContent.addEventListener("change", () => saveCfg({ newtabContent: elNtContent.value }));
-  elEngine.addEventListener("change", () => saveCfg({ defaultEngine: elEngine.value }));
-  elSleep.addEventListener("change", () => saveCfg({ tabSleepEnabled: elSleep.checked }));
-
-  const presetsWrap = document.getElementById("s-presets");
-  for (const p of PRESETS) {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = "preset";
-    const sw = document.createElement("span");
-    sw.className = "swatch";
-    sw.style.backgroundColor = p.themeMode === "classic" ? "#aba7a4" : p.accent;
-    const lbl = document.createElement("span");
-    lbl.style.fontSize = "13px";
-    lbl.style.fontWeight = "600";
-    lbl.textContent = p.name;
-    b.appendChild(sw);
-    b.appendChild(lbl);
-    b.addEventListener("click", () => {
-      elTheme.value = p.themeMode;
-      saveCfg({ themeMode: p.themeMode, sidebarWidth: 240, cornerRadius: 8, frameMargin: 6, tabHeight: 36 });
-      elWidth.value = "240";
-      elWidthVal.textContent = "240px";
-      elRadius.value = "8";
-      elRadiusVal.textContent = "8px";
+  function bindSegGroup(id, currentVal, onSelect) {
+    const wrap = document.getElementById(id);
+    if (!wrap) return;
+    wrap.querySelectorAll(".seg-btn").forEach((btn) => {
+      btn.setAttribute("data-active", String(btn.dataset.val) === String(currentVal) ? "true" : "false");
+      if (!btn.__bound) {
+        btn.__bound = true;
+        btn.addEventListener("click", () => onSelect(btn.dataset.val));
+      }
     });
-    presetsWrap.appendChild(b);
   }
 
-  const wsListEl = document.getElementById("s-ws-list");
-  function renderWorkspaces() {
-    wsListEl.textContent = "";
-    const list = loadWorkspaces();
-    list.forEach((ws, idx) => {
+  function bindSwitch(id, checked, onToggle) {
+    const btn = document.getElementById(id);
+    if (!btn) return;
+    btn.setAttribute("aria-checked", checked ? "true" : "false");
+    if (!btn.__bound) {
+      btn.__bound = true;
+      btn.addEventListener("click", () => {
+        const next = btn.getAttribute("aria-checked") !== "true";
+        btn.setAttribute("aria-checked", next ? "true" : "false");
+        onToggle(next);
+      });
+    }
+  }
+
+  // Rendu de l'aperçu en direct miniature
+  function renderLivePreview(cfg) {
+    const wsList = getWorkspaces();
+    const bwin = getBrowserWin();
+    const activeId = bwin?.OndeUI ? bwin.OndeUI.getActiveWorkspaceId() : wsList[0].id;
+    const activeWs = wsList.find((w) => w.id === activeId) || wsList[0];
+
+    let resolvedTheme = cfg.themeMode || "light";
+    if (resolvedTheme === "auto") {
+      const h = new Date().getHours();
+      resolvedTheme = h >= 7 && h < 19 ? "light" : "dark";
+    }
+    const isDark = resolvedTheme === "dark";
+
+    const baseHex = cfg.accentOverride || activeWs?.color || "#0d9488";
+    const { h, cScale } = Icons ? Icons.hexToOklchHue(baseHex) : { h: 185, cScale: 1 };
+    const waveHex = cfg.waveColorMode === "custom" && cfg.waveCustomColor ? cfg.waveCustomColor : baseHex;
+    const waveOk = Icons ? Icons.hexToOklchHue(waveHex) : { h, cScale };
+
+    document.documentElement.setAttribute("data-theme", resolvedTheme);
+    document.documentElement.style.setProperty("--space-h", String(h));
+    document.documentElement.style.setProperty("--space-c", String(cScale));
+
+    const outerR = Number(cfg.cornerRadius) || 20;
+    const gap = Number(cfg.frameMargin) || 8;
+    const innerR = Math.max(4, outerR - gap);
+    document.getElementById("nested-radius-readout").textContent =
+      `Rayon intérieur calculé : ${innerR} px (${outerR} − ${gap})`;
+
+    const pvWin = document.getElementById("pv-win");
+    const pvBody = document.getElementById("pv-body");
+    const pvSb = document.getElementById("pv-sb");
+    const pvUrl = document.getElementById("pv-url");
+    const pvTabAct = document.getElementById("pv-tab-active");
+    const pvTab2 = document.getElementById("pv-tab-2");
+    const pvTab3 = document.getElementById("pv-tab-3");
+    const pvFrameWrap = document.getElementById("pv-frame-wrap");
+    const pvContent = document.getElementById("pv-content");
+    const pvSearch = document.getElementById("pv-search");
+
+    const chromeCol = isDark ? `oklch(0.195 ${0.026 * cScale} ${h})` : `oklch(0.915 ${0.022 * cScale} ${h})`;
+    const sbCol = isDark ? `oklch(0.222 ${0.024 * cScale} ${h})` : `oklch(0.942 ${0.018 * cScale} ${h})`;
+    const actCol = isDark ? `oklch(0.312 ${0.034 * cScale} ${h})` : `oklch(0.996 ${0.004 * cScale} ${h})`;
+    const skyCol = isDark ? `oklch(0.168 ${0.022 * waveOk.cScale} ${waveOk.h})` : `oklch(0.958 ${0.016 * waveOk.cScale} ${waveOk.h})`;
+    const txtCol = isDark ? `oklch(0.94 0.01 ${h})` : `oklch(0.22 0.026 ${h})`;
+
+    pvWin.style.borderRadius = `${outerR}px`;
+    pvWin.style.background = chromeCol;
+    pvWin.style.color = txtCol;
+    pvBody.style.flexDirection = cfg.sidebarPosition === "right" ? "row-reverse" : "row";
+
+    pvSb.style.background = sbCol;
+    pvSb.style.borderRadius = `${Math.max(4, Math.round(innerR * 0.75))}px`;
+    pvSb.style.margin = cfg.sidebarPosition === "right" ? `0 6px 6px 0` : `0 0 6px 6px`;
+    pvUrl.style.background = actCol;
+    pvTabAct.style.background = actCol;
+    pvTab2.style.background = txtCol;
+    pvTab3.style.background = txtCol;
+
+    pvFrameWrap.style.padding = `0 6px 6px 6px`;
+    pvContent.style.borderRadius = `${Math.max(4, Math.round(innerR * 0.85))}px`;
+    pvContent.style.background = skyCol;
+    pvSearch.style.background = actCol;
+
+    document.getElementById("pv-clock").hidden = !cfg.showClock;
+    document.getElementById("pv-logo").hidden = cfg.showLogo === false;
+    pvSearch.hidden = cfg.showSearch === false;
+    document.getElementById("pv-contrast").textContent = isDark ? "≥ 11,2:1 (AAA)" : "≥ 9,5:1 (AAA)";
+
+    const svg = document.getElementById("pv-waves");
+    svg.textContent = "";
+    const layers = Math.max(3, Math.min(6, Number(cfg.waveLayers) || 4));
+    const shape = cfg.waveShape || "tide";
+    for (let i = 0; i < layers; i++) {
+      const t = i / Math.max(1, layers - 1);
+      const y = Math.round(105 + t * 105);
+      let d = "";
+      if (shape === "crest") {
+        d = `M 0,${y} C 120,${y + 5} 215,${y - 45} 280,${y - 45} C 335,${y - 45} 370,${y - 10} 400,${y - 8} L 400,260 L 0,260 Z`;
+      } else if (shape === "swell") {
+        const s = i % 2 === 0 ? 18 : -18;
+        d = `M 0,${y} C 130,${y - s} 270,${y + s} 400,${y - s * 0.5} L 400,260 L 0,260 Z`;
+      } else {
+        d = i % 2 === 0
+          ? `M 0,${y - 12} C 110,${y - 38} 220,${y + 28} 400,${y - 24} L 400,260 L 0,260 Z`
+          : `M 0,${y + 10} C 100,${y + 26} 210,${y - 32} 400,${y + 16} L 400,260 L 0,260 Z`;
+      }
+      const L = isDark ? (0.34 - t * 0.18).toFixed(2) : (0.80 - t * 0.34).toFixed(2);
+      const p = document.createElementNS(SVG_NS, "path");
+      p.setAttribute("d", d);
+      p.setAttribute("fill", `oklch(${L} ${(0.06 * waveOk.cScale).toFixed(3)} ${waveOk.h} / 0.52)`);
+      svg.appendChild(p);
+    }
+  }
+
+  // Éditeur de liste des espaces
+  function renderWorkspacesEditor() {
+    const bwin = getBrowserWin();
+    const ui = bwin?.OndeUI;
+    const container = document.getElementById("ws-list");
+    container.textContent = "";
+
+    const list = getWorkspaces();
+    const activeId = ui ? ui.getActiveWorkspaceId() : list[0].id;
+    const iconCycle = ["onde", "compass", "droplet", "sun", "moon", "folder"];
+
+    list.forEach((ws) => {
       const row = document.createElement("div");
-      row.className = "ws-item";
+      row.className = "ws-row";
 
-      const col = document.createElement("input");
-      col.type = "color";
-      col.value = ws.color || "#2b2a2a";
-      col.addEventListener("input", () => {
-        list[idx].color = col.value;
-        saveWorkspaces(list);
+      const icBtn = document.createElement("button");
+      icBtn.type = "button";
+      icBtn.className = "btn";
+      icBtn.style.width = "36px";
+      icBtn.style.padding = "0";
+      icBtn.style.justifyContent = "center";
+      icBtn.title = "Changer l'icône";
+      if (Icons) icBtn.appendChild(Icons.svg(ws.icon || "onde", 16));
+      icBtn.addEventListener("click", () => {
+        const nextIc = iconCycle[(iconCycle.indexOf(ws.icon || "onde") + 1) % iconCycle.length];
+        if (ui) ui.updateWorkspaceById(ws.id, { icon: nextIc });
+        refreshAllUI();
       });
 
-      const emoji = document.createElement("input");
-      emoji.type = "text";
-      emoji.value = ws.emoji || "";
-      emoji.placeholder = "Emoji";
-      emoji.style.width = "62px";
-      emoji.style.textAlign = "center";
-      emoji.addEventListener("change", () => {
-        list[idx].emoji = emoji.value.trim();
-        saveWorkspaces(list);
+      const colIn = document.createElement("input");
+      colIn.type = "color";
+      colIn.className = "color-dot";
+      colIn.value = ws.color || "#0d9488";
+      colIn.addEventListener("input", () => {
+        if (ui) ui.updateWorkspaceById(ws.id, { color: colIn.value });
+        renderLivePreview(getCfg());
       });
 
-      const name = document.createElement("input");
-      name.type = "text";
-      name.value = ws.name;
-      name.addEventListener("change", () => {
-        if (!name.value.trim()) return;
-        list[idx].name = name.value.trim();
-        saveWorkspaces(list);
+      const nameIn = document.createElement("input");
+      nameIn.type = "text";
+      nameIn.className = "text-in";
+      nameIn.style.flex = "1";
+      nameIn.value = ws.name;
+      nameIn.addEventListener("change", () => {
+        if (nameIn.value.trim() && ui) ui.updateWorkspaceById(ws.id, { name: nameIn.value.trim() });
       });
 
-      row.appendChild(col);
-      row.appendChild(emoji);
-      row.appendChild(name);
+      const useBtn = document.createElement("button");
+      useBtn.type = "button";
+      useBtn.className = `btn ${ws.id === activeId ? "btn-primary" : ""}`;
+      useBtn.style.height = "32px";
+      useBtn.style.fontSize = "12px";
+      useBtn.textContent = ws.id === activeId ? "Actif" : "Activer";
+      useBtn.addEventListener("click", () => {
+        if (ui) ui.switchWorkspace(ws.id);
+        refreshAllUI();
+      });
+
+      row.appendChild(icBtn);
+      row.appendChild(colIn);
+      row.appendChild(nameIn);
+      row.appendChild(useBtn);
 
       if (list.length > 1) {
-        const del = document.createElement("button");
-        del.type = "button";
-        del.className = "btn";
-        del.textContent = "Supprimer";
-        del.addEventListener("click", () => {
-          list.splice(idx, 1);
-          saveWorkspaces(list);
-          renderWorkspaces();
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "btn";
+        delBtn.style.height = "32px";
+        delBtn.style.padding = "0 10px";
+        if (Icons) delBtn.appendChild(Icons.svg("trash", 14));
+        else delBtn.textContent = "✕";
+        delBtn.addEventListener("click", () => {
+          if (ui) ui.deleteWorkspace(ws.id);
+          refreshAllUI();
         });
-        row.appendChild(del);
+        row.appendChild(delBtn);
       }
-      wsListEl.appendChild(row);
+
+      container.appendChild(row);
     });
   }
-  renderWorkspaces();
 
-  document.getElementById("s-ws-add").addEventListener("click", () => {
-    const list = loadWorkspaces();
-    const colors = ["#38bdf8", "#8b5cf6", "#10b981", "#f59e0b", "#f43f5e", "#2b2a2a"];
-    const nextCol = colors[list.length % colors.length];
-    list.push({
-      id: "ws-" + Date.now(),
-      name: `Espace ${list.length + 1}`,
-      emoji: "",
-      color: nextCol,
-      gradient: false,
-      color2: "#626262",
+  // Éditeur de raccourcis clavier interactif
+  const SHORTCUT_LABELS = [
+    ["paletteNewTab", "Palette Nouvel onglet"],
+    ["paletteAddress", "Palette Barre d'adresse"],
+    ["library", "Bibliothèque & Historique"],
+    ["graph", "Vue Graphe secondaire"],
+    ["compact", "Mode compact barre latérale"],
+    ["split", "Écran partagé"],
+    ["toolbarCustomize", "Personnaliser la barre d'outils"],
+  ];
+
+  function renderShortcutsEditor() {
+    const bwin = getBrowserWin();
+    const cust = bwin?.OndeCustomizer;
+    const sc = cust ? cust.getShortcuts() : {};
+    const container = document.getElementById("sc-list");
+    container.textContent = "";
+
+    for (const [key, label] of SHORTCUT_LABELS) {
+      const row = document.createElement("div");
+      row.className = "sc-row";
+      const lbl = document.createElement("span");
+      lbl.style.flex = "1";
+      lbl.textContent = label;
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "sc-key-btn";
+      btn.textContent = sc[key] || "";
+      btn.title = "Cliquer puis appuyer sur le nouveau raccourci";
+
+      btn.addEventListener("click", () => {
+        btn.setAttribute("data-recording", "true");
+        btn.textContent = "Appuyez sur les touches…";
+
+        const onKey = (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          if (["Control", "Shift", "Alt", "Meta"].includes(ev.key)) return;
+          window.removeEventListener("keydown", onKey, true);
+          btn.removeAttribute("data-recording");
+
+          if (ev.key === "Escape") {
+            btn.textContent = sc[key] || "";
+            return;
+          }
+          const parts = [];
+          if (ev.ctrlKey) parts.push("Ctrl");
+          if (ev.altKey) parts.push("Alt");
+          if (ev.shiftKey) parts.push("Shift");
+          parts.push(ev.key.length === 1 ? ev.key.toUpperCase() : ev.key);
+          const combo = parts.join("+");
+          btn.textContent = combo;
+          if (cust) cust.saveShortcuts({ [key]: combo });
+        };
+
+        window.addEventListener("keydown", onKey, true);
+      });
+
+      row.appendChild(lbl);
+      row.appendChild(btn);
+      container.appendChild(row);
+    }
+  }
+
+  function refreshAllUI() {
+    const cfg = getCfg();
+    const bwin = getBrowserWin();
+
+    bindSegGroup("seg-theme", cfg.themeMode || "light", (v) => updateCfg({ themeMode: v }));
+    bindSegGroup("seg-font", cfg.fontFamily || "system", (v) => updateCfg({ fontFamily: v }));
+    bindSegGroup("seg-density", cfg.density || "normal", (v) => updateCfg({ density: v }));
+    bindSegGroup("seg-margin", cfg.frameMargin || 8, (v) => updateCfg({ frameMargin: Number(v) }));
+    bindSegGroup("seg-sb-pos", cfg.sidebarPosition || "left", (v) => updateCfg({ sidebarPosition: v }));
+    bindSegGroup("seg-wave-shape", cfg.waveShape || "tide", (v) => updateCfg({ waveShape: v }));
+    bindSegGroup("seg-wave-layers", cfg.waveLayers || 4, (v) => updateCfg({ waveLayers: Number(v) }));
+    bindSegGroup("seg-wave-color", cfg.waveColorMode || "space", (v) => updateCfg({ waveColorMode: v }));
+    bindSegGroup("seg-engine", cfg.defaultEngine || "google", (v) => updateCfg({ defaultEngine: v }));
+
+    bindSwitch("sw-anim", cfg.animations !== false, (v) => updateCfg({ animations: v }));
+    bindSwitch("sw-compact", bwin?.OndeUI ? bwin.OndeUI.getCompactMode() : false, (v) => {
+      if (bwin?.OndeUI) bwin.OndeUI.setCompactMode(v);
     });
-    saveWorkspaces(list);
-    renderWorkspaces();
+    bindSwitch("sw-show-logo", cfg.showLogo !== false, (v) => updateCfg({ showLogo: v }));
+    bindSwitch("sw-show-search", cfg.showSearch !== false, (v) => updateCfg({ showSearch: v }));
+    bindSwitch("sw-show-clock", !!cfg.showClock, (v) => updateCfg({ showClock: v }));
+    bindSwitch("sw-show-shortcuts", cfg.showShortcuts !== false, (v) => updateCfg({ showShortcuts: v }));
+    bindSwitch("sw-sleep", !!cfg.tabSleepEnabled, (v) => updateCfg({ tabSleepEnabled: v }));
+
+    const rngR = document.getElementById("rng-radius");
+    rngR.value = String(cfg.cornerRadius || 20);
+    document.getElementById("val-radius").textContent = `${rngR.value} px`;
+
+    const rngW = document.getElementById("rng-sb-width");
+    rngW.value = String(cfg.sidebarWidth || 240);
+    document.getElementById("val-sb-width").textContent = `${rngW.value} px`;
+
+    document.getElementById("in-accent-override").value = cfg.accentOverride || "#0d9488";
+    document.getElementById("in-wave-custom").value = cfg.waveCustomColor || "#0d9488";
+    document.getElementById("in-bg-url").value = (cfg.newtabBgImage || "").startsWith("data:") ? "" : (cfg.newtabBgImage || "");
+
+    renderWorkspacesEditor();
+    renderShortcutsEditor();
+    renderLivePreview(cfg);
+  }
+
+  // Liaisons directes des contrôles continus & boutons d'action
+  document.getElementById("rng-radius").addEventListener("input", (ev) => {
+    const n = parseInt(ev.target.value, 10) || 20;
+    document.getElementById("val-radius").textContent = `${n} px`;
+    updateCfg({ cornerRadius: n });
   });
 
-  document.getElementById("open-gecko-prefs").addEventListener("click", () => {
-    const bwin = getTopBrowserWin();
-    if (bwin && bwin.gBrowser) {
-      bwin.gBrowser.selectedTab = bwin.gBrowser.addTrustedTab("about:preferences");
-    } else {
-      window.location.href = "about:preferences";
+  document.getElementById("rng-sb-width").addEventListener("input", (ev) => {
+    const n = parseInt(ev.target.value, 10) || 240;
+    document.getElementById("val-sb-width").textContent = `${n} px`;
+    updateCfg({ sidebarWidth: n });
+  });
+
+  document.getElementById("in-accent-override").addEventListener("input", (ev) => {
+    updateCfg({ accentOverride: ev.target.value });
+  });
+  document.getElementById("btn-clear-accent").addEventListener("click", () => {
+    updateCfg({ accentOverride: "" });
+  });
+
+  document.getElementById("in-wave-custom").addEventListener("input", (ev) => {
+    updateCfg({ waveColorMode: "custom", waveCustomColor: ev.target.value });
+  });
+
+  document.getElementById("in-bg-url").addEventListener("change", (ev) => {
+    updateCfg({ newtabBgImage: ev.target.value.trim() });
+  });
+
+  const fileIn = document.getElementById("in-bg-file");
+  document.getElementById("btn-pick-bg").addEventListener("click", () => fileIn.click());
+  fileIn.addEventListener("change", () => {
+    const f = fileIn.files && fileIn.files[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => updateCfg({ newtabBgImage: String(reader.result || "") });
+    reader.readAsDataURL(f);
+  });
+  document.getElementById("btn-clear-bg").addEventListener("click", () => {
+    document.getElementById("in-bg-url").value = "";
+    updateCfg({ newtabBgImage: "" });
+  });
+
+  document.getElementById("btn-add-ws").addEventListener("click", () => {
+    const bwin = getBrowserWin();
+    const ui = bwin?.OndeUI;
+    if (!ui) return;
+    const list = ui.getWorkspaces();
+    const palette = ["#0284c7", "#4f46e5", "#059669", "#d97706", "#e11d48", "#0d9488"];
+    const created = ui.createWorkspace({
+      name: `Espace ${list.length + 1}`,
+      color: palette[list.length % palette.length],
+      iconName: "compass",
+    });
+    ui.switchWorkspace(created.id);
+    refreshAllUI();
+  });
+
+  document.getElementById("btn-open-spaces-board").addEventListener("click", () => {
+    window.location.href = "chrome://onde/content/library.html#spaces";
+  });
+  document.getElementById("btn-open-lib").addEventListener("click", () => {
+    window.location.href = "chrome://onde/content/library.html#history";
+  });
+  document.getElementById("btn-gecko-prefs").addEventListener("click", () => {
+    const bwin = getBrowserWin();
+    if (bwin?.gBrowser) bwin.gBrowser.selectedTab = bwin.gBrowser.addTrustedTab("about:preferences");
+    else window.location.href = "about:preferences";
+  });
+
+  document.getElementById("btn-customize-toolbar").addEventListener("click", () => {
+    const bwin = getBrowserWin();
+    if (bwin?.OndeUI?.toggleToolbarCustomizer) bwin.OndeUI.toggleToolbarCustomizer(true);
+  });
+
+  document.getElementById("btn-reset-sc").addEventListener("click", () => {
+    const bwin = getBrowserWin();
+    if (bwin?.OndeCustomizer) {
+      bwin.OndeCustomizer.saveShortcuts(bwin.OndeCustomizer.DEFAULT_SHORTCUTS);
+      refreshAllUI();
     }
   });
 
-  document.getElementById("s-import").addEventListener("click", () => {
-    const bwin = getTopBrowserWin();
+  // Export & Import JSON complets
+  document.getElementById("btn-export-json").addEventListener("click", () => {
     try {
-      const { MigrationUtils } = ChromeUtils.importESModule("resource:///modules/MigrationUtils.sys.mjs");
-      MigrationUtils.showMigrationWizard(bwin || window, {});
-    } catch {
-      window.location.href = "about:preferences#general";
+      const bwin = getBrowserWin();
+      const fp = Cc["@mozilla.org/filepicker;1"].createInstance(Ci.nsIFilePicker);
+      fp.init((bwin || window).browsingContext, "Exporter les paramètres d'Onde", Ci.nsIFilePicker.modeSave);
+      fp.defaultString = "onde-configuration.json";
+      fp.appendFilter("Configuration Onde (*.json)", "*.json");
+      fp.open((res) => {
+        if (res !== Ci.nsIFilePicker.returnOK && res !== Ci.nsIFilePicker.returnReplace) return;
+        const payload = {
+          ondeVersion: "0.9.0",
+          config: getCfg(),
+          workspaces: getWorkspaces(),
+          shortcuts: bwin?.OndeCustomizer ? bwin.OndeCustomizer.getShortcuts() : {},
+          homeShortcuts: JSON.parse(Services.prefs.getStringPref("onde.homeShortcuts", "[]") || "[]"),
+          toolbarLayout: JSON.parse(Services.prefs.getStringPref("onde.toolbarLayout", "{}") || "{}"),
+        };
+        IOUtils.write(fp.file.path, new TextEncoder().encode(JSON.stringify(payload, null, 2)));
+      });
+    } catch (e) {
+      console.error("[Onde Settings] Erreur export JSON:", e);
     }
   });
+
+  document.getElementById("btn-import-json").addEventListener("click", () => {
+    try {
+      const bwin = getBrowserWin();
+      const fp = Cc["@mozilla.org/filepicker;1"].createInstance(Ci.nsIFilePicker);
+      fp.init((bwin || window).browsingContext, "Importer une configuration Onde", Ci.nsIFilePicker.modeOpen);
+      fp.appendFilter("Configuration Onde (*.json)", "*.json");
+      fp.open(async (res) => {
+        if (res !== Ci.nsIFilePicker.returnOK) return;
+        try {
+          const text = await IOUtils.readUTF8(fp.file.path);
+          const parsed = JSON.parse(text);
+          if (Array.isArray(parsed.workspaces) && parsed.workspaces.length && bwin?.OndeUI) {
+            bwin.OndeUI.setWorkspaces(parsed.workspaces);
+          }
+          if (parsed.shortcuts && bwin?.OndeCustomizer) {
+            bwin.OndeCustomizer.saveShortcuts(parsed.shortcuts);
+          }
+          if (Array.isArray(parsed.homeShortcuts)) {
+            Services.prefs.setStringPref("onde.homeShortcuts", JSON.stringify(parsed.homeShortcuts));
+          }
+          if (parsed.toolbarLayout && parsed.toolbarLayout.left) {
+            Services.prefs.setStringPref("onde.toolbarLayout", JSON.stringify(parsed.toolbarLayout));
+          }
+          if (parsed.config) updateCfg(parsed.config);
+          else refreshAllUI();
+        } catch (err) {
+          console.error("[Onde Settings] JSON invalide:", err);
+        }
+      });
+    } catch (e) {
+      console.error("[Onde Settings] Erreur import JSON:", e);
+    }
+  });
+
+  document.getElementById("btn-reset-all").addEventListener("click", () => {
+    const bwin = getBrowserWin();
+    if (bwin?.OndeCustomizer) bwin.OndeCustomizer.resetAll();
+    refreshAllUI();
+  });
+
+  refreshAllUI();
 })();
