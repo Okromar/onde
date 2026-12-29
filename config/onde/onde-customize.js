@@ -14,18 +14,25 @@
     themeMode: "light",         // "light" (Brume d'Aube) | "dark" (Marée de Nuit) | "auto"
     accentOverride: "",         // "" = suit l'espace actif en OKLCH, ou "#rrggbb"
     fontFamily: "system",       // "system" | "humanist" | "mono" | "serif"
+    fontSize: 13,               // 12..15 px
     density: "normal",          // "compact" | "normal" | "airy"
+    tabStyle: "pebble",         // "pebble" | "pill" | "accent-bar" | "minimal"
+    urlbarStyle: "pill",        // "pill" | "soft" | "flat"
     cornerRadius: 20,           // --r-outer (8..24 px -> --r-panel calculé par R_ext - marge)
     frameMargin: 8,             // --frame-gap (4 | 8 | 12 | 16 px)
     sidebarPosition: "left",    // "left" | "right"
     sidebarWidth: 240,          // 200..320 px
+    sidebarOpacity: 100,        // 70..100 %
+    chromeGradient: false,      // reflet subtil de marée sur le chrome
     animations: true,
+    animSpeed: "normal",        // "normal" | "fast" | "off"
     defaultEngine: "google",
     // Options Page d'accueil (Point 8)
     waveColorMode: "space",     // "space" | "custom"
     waveCustomColor: "#0d9488",
     waveLayers: 4,              // 3..6
     waveShape: "tide",          // "tide" (Marée croisée) | "crest" (Crête) | "swell" (Houle)
+    animateWaves: false,        // léger mouvement de houle calme sur l'accueil
     newtabBgImage: "",          // URL ou data:image personnelle
     showLogo: true,
     showSearch: true,
@@ -109,15 +116,25 @@
     root.setAttribute("onde-theme", resolvedTheme);
     root.setAttribute("onde-density", config.density || "normal");
     root.setAttribute("onde-sidebar-pos", config.sidebarPosition || "left");
-    root.setAttribute("onde-no-anim", config.animations === false ? "true" : "false");
+    root.setAttribute("onde-tab-style", config.tabStyle || "pebble");
+    root.setAttribute("onde-urlbar-style", config.urlbarStyle || "pill");
+    root.setAttribute("onde-chrome-gradient", config.chromeGradient ? "true" : "false");
+
+    const noAnim = config.animations === false || config.animSpeed === "off";
+    root.setAttribute("onde-no-anim", noAnim ? "true" : "false");
+    root.setAttribute("onde-anim-speed", config.animSpeed === "fast" ? "fast" : "normal");
 
     const validGap = [4, 8, 12, 16].includes(Number(config.frameMargin)) ? Number(config.frameMargin) : 8;
     const outerR = Math.max(8, Math.min(24, Number(config.cornerRadius) || 20));
     const sbW = Math.max(200, Math.min(320, Number(config.sidebarWidth) || 240));
+    const sbAlpha = Math.max(70, Math.min(100, Number(config.sidebarOpacity) || 100));
+    const fsBody = Math.max(12, Math.min(15, Number(config.fontSize) || 13));
 
     root.style.setProperty("--sidebar-w", `${sbW}px`);
     root.style.setProperty("--r-outer", `${outerR}px`);
     root.style.setProperty("--frame-gap", `${validGap}px`);
+    root.style.setProperty("--onde-sb-alpha", `${sbAlpha}%`);
+    root.style.setProperty("--fs-body", `${fsBody}px`);
     root.style.setProperty("--onde-font-family", FONT_MAP[config.fontFamily] || FONT_MAP.system);
 
     if (config.accentOverride && win.OndeIcons) {

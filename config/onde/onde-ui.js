@@ -21,6 +21,7 @@
   const ONDE_NEWTAB_URL = "chrome://onde/content/newtab.html";
   const ONDE_SETTINGS_URL = "chrome://onde/content/settings.html";
   const ONDE_LIBRARY_URL = "chrome://onde/content/library.html";
+  const ONDE_WELCOME_URL = "chrome://onde/content/welcome.html";
 
   const DEFAULT_WORKSPACES = [
     { id: "principal", name: "Céladon", icon: "onde", emoji: "", color: "#0d9488" },
@@ -294,6 +295,7 @@
 
     renderPinnedSection();
     renderFoldersSection();
+    renderTempTabsSection();
     renderWorkspaceDock();
   }
 
@@ -1566,68 +1568,200 @@
     syncMaximizeIcon();
   }
 
-  function forceVerticalTabsExpanded() {
+  // Liste d'onglets temporaires rendue nativement par Onde (zéro bug de hauteur 0 px de sidebar-main)
+  let draggedTempTab = null;
+  let tabCtxTarget = null;
+
+  function setupOndeTabContextMenu() {
+    if (doc.getElementById("onde-tab-ctx-menu")) return;
+    const menu = el("div", { id: "onde-tab-ctx-menu", class: "onde-float-menu" });
+
+    const actions = [
+      { label: "Épingler l'onglet", run: (t) => { if (win.gBrowser && t) { win.gBrowser.pinTab(t); renderAllTabLists(); } } },
+      { label: "Renommer l'onglet", run: (t) => {
+        const row = doc.querySelector(`.onde-temp-tab-row[data-tab-uid="${t.__ondeUid || ""}"]`);
+        if (row) startRowTabRename(t, row);
+      }},
+      { label: "Nouveau dossier avec cet onglet…", run: (t) => openFolderModal(t, "") },
+      { label: "Dupliquer l'onglet", run: (t) => {
+        if (!win.gBrowser || !t) return;
+        const u = t.linkedBrowser?.currentURI?.spec || ONDE_NEWTAB_URL;
+        const dup = win.gBrowser.addTrustedTab(u);
+        dup.dataset.ondeWorkspace = activeWorkspaceId;
+        win.gBrowser.selectedTab = dup;
+      }},
+      { sep: true },
+      { label: "Fermer l'onglet", run: (t) => { if (win.gBrowser && t) { try { win.gBrowser.removeTab(t); } catch {} } } },
+    ];
+
+    for (const act of actions) {
+      if (act.sep) {
+        menu.appendChild(el("div", { class: "onde-qmenu-sep" }));
+        continue;
+      }
+      const b = el("button", { class: "onde-qmenu-item" });
+      b.appendChild(el("span", { textContent: act.label }));
+      b.addEventListener("click", () => {
+        menu.removeAttribute("data-open");
+        if (tabCtxTarget) act.run(tabCtxTarget);
+      });
+      menu.appendChild(b);
+    }
+
+    doc.addEventListener("mousedown", (ev) => {
+      if (menu.getAttribute("data-open") === "true" && !menu.contains(ev.target)) {
+        menu.removeAttribute("data-open");
+      }
+    });
+
+    root.appendChild(menu);
+  }
+
+  function startRowTabRename(tab, rowEl) {
+    const labelEl = rowEl?.querySelector(".onde-row-label");
+    if (!tab || !labelEl || rowEl.querySelector(".onde-tab-rename-input")) return;
+    const orig = tab.dataset.ondeCustomTitle || tab.label || "";
+    const input = el("input", { type: "text", class: "onde-tab-rename-input", value: orig });
+    labelEl.style.display = "none";
+    labelEl.parentNode.insertBefore(input, labelEl);
+    input.focus();
+    input.select();
+
+    const finish = (commit) => {
+      if (!input.parentNode) return;
+      const val = input.value.trim();
+      input.remove();
+      labelEl.style.display = "";
+      if (!commit) return;
+      if (val) {
+        tab.dataset.ondeCustomTitle = val;
+        tab.setAttribute("label", val);
+      } else {
+        delete tab.dataset.ondeCustomTitle;
+        if (tab.linkedBrowser?.contentTitle) tab.setAttribute("label", tab.linkedBrowser.contentTitle);
+      }
+      renderAllTabLists();
+    };
+
+    input.addEventListener("blur", () => finish(true));
+    input.addEventListener("keydown", (ev) => {
+      ev.stopPropagation();
+      if (ev.key === "Enter") { ev.preventDefault(); finish(true); }
+      else if (ev.key === "Escape") { ev.preventDefault(); finish(false); }
+    });
+  }
+
+  let tabUidCounter = 1;
+  function getTabUid(tab) {
+    if (!tab.__ondeUid) tab.__ondeUid = "t" + (tabUidCounter++);
+    return tab.__ondeUid;
+  }
+
+  function renderTempTabsSection() {
+    const listEl = doc.getElementById("onde-temp-tabs-list");
+    if (!listEl || !win.gBrowser) return;
+    listEl.textContent = "";
+
+    const tempTabs = Array.from(win.gBrowser.tabs).filter((t) => {
+      if (!t || t.closing || t.pinned) return false;
+      if (t.dataset.ondeFolderId && t.getAttribute("onde-folder-hidden") === "true") return false;
+      const ws = t.dataset.ondeWorkspace || activeWorkspaceId;
+      return ws === activeWorkspaceId;
+    });
+
+    for (const tab of tempTabs) {
+      const uid = getTabUid(tab);
+      const url = tab.linkedBrowser?.currentURI?.spec || "";
+      const isSelected = tab === win.gBrowser.selectedTab;
+      const title = tab.dataset.ondeCustomTitle || tab.label || "Nouvel onglet";
+
+      const row = el("div", {
+        class: "onde-sidebar-row onde-temp-tab-row",
+        role: "tab",
+        tabindex: "0",
+        draggable: "true",
+        "data-tab-uid": uid,
+        "data-active": isSelected ? "true" : "false",
+        title: url ? `${title}\n${url}` : title,
+      });
+
+      row.appendChild(favNode(url, tab.getAttribute("image") || ""));
+      row.appendChild(el("span", { class: "onde-row-label", textContent: title }));
+
+      const closeBtn = el("button", {
+        class: "onde-tab-x-btn",
+        title: "Fermer l'onglet",
+      });
+      closeBtn.appendChild(icon("close", 12));
+      closeBtn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        try { win.gBrowser.removeTab(tab); } catch {}
+      });
+      row.appendChild(closeBtn);
+
+      row.addEventListener("click", () => {
+        if (win.gBrowser.selectedTab !== tab) win.gBrowser.selectedTab = tab;
+      });
+      row.addEventListener("auxclick", (ev) => {
+        if (ev.button === 1) {
+          ev.preventDefault();
+          try { win.gBrowser.removeTab(tab); } catch {}
+        }
+      });
+      row.addEventListener("dblclick", (ev) => {
+        if (ev.target.closest(".onde-tab-x-btn")) return;
+        ev.preventDefault();
+        ev.stopPropagation();
+        startRowTabRename(tab, row);
+      });
+      row.addEventListener("contextmenu", (ev) => {
+        ev.preventDefault();
+        setupOndeTabContextMenu();
+        tabCtxTarget = tab;
+        const m = doc.getElementById("onde-tab-ctx-menu");
+        if (!m) return;
+        m.style.top = `${Math.min(win.innerHeight - 200, ev.clientY)}px`;
+        m.style.left = `${Math.min(win.innerWidth - 220, ev.clientX)}px`;
+        m.setAttribute("data-open", "true");
+      });
+
+      // Réorganisation par glisser-déposer
+      row.addEventListener("dragstart", () => { draggedTempTab = tab; });
+      row.addEventListener("dragover", (ev) => { if (draggedTempTab && draggedTempTab !== tab) ev.preventDefault(); });
+      row.addEventListener("drop", (ev) => {
+        if (!draggedTempTab || draggedTempTab === tab) return;
+        ev.preventDefault();
+        try {
+          win.gBrowser.moveTabTo(draggedTempTab, tab._tPos);
+        } catch {}
+        draggedTempTab = null;
+        renderTempTabsSection();
+      });
+
+      listEl.appendChild(row);
+    }
+  }
+
+  let renderTabsQueued = false;
+  function renderAllTabLists() {
+    if (renderTabsQueued) return;
+    renderTabsQueued = true;
+    win.requestAnimationFrame(() => {
+      renderTabsQueued = false;
+      renderPinnedSection();
+      renderFoldersSection();
+      renderTempTabsSection();
+    });
+  }
+
+  function hideNativeSidebarContainers() {
     try {
-      if (win.SidebarController) {
-        if (win.SidebarController.updateUIState) {
-          win.SidebarController.updateUIState({ launcherExpanded: true, sidebarExpanded: false });
-        }
-        if (win.SidebarController.sidebarMain) {
-          win.SidebarController.sidebarMain.expanded = true;
-        }
+      const sidebarBox = doc.getElementById("sidebar-box");
+      if (sidebarBox && !sidebarBox.hidden) {
+        if (win.SidebarController?.hide) win.SidebarController.hide();
+        sidebarBox.hidden = true;
       }
     } catch {}
-
-    const sbEl = doc.getElementById("sidebar-main") || doc.querySelector("sidebar-main");
-    if (sbEl) {
-      sbEl.setAttribute("expanded", "");
-      sbEl.setAttribute("customWidth", "");
-      try { if ("expanded" in sbEl) sbEl.expanded = true; } catch {}
-
-      if (sbEl.shadowRoot && !sbEl.shadowRoot.getElementById("onde-shadow-reset")) {
-        const st = doc.createElementNS(HTML_NS, "style");
-        st.id = "onde-shadow-reset";
-        st.textContent = `
-          :host { width: 100% !important; max-width: 100% !important; height: auto !important; }
-          .wrapper {
-            width: 100% !important;
-            max-width: 100% !important;
-            height: auto !important;
-            padding: 0 !important;
-            margin: 0 !important;
-            -moz-window-dragging: no-drag !important;
-          }
-          .buttons-wrapper,
-          #sidebar-tools-and-extensions-splitter,
-          .actions-list,
-          .tools-and-extensions,
-          .bottom-actions,
-          moz-button[view="viewCustomizeSidebar"],
-          .customize-button {
-            display: none !important;
-          }
-        `;
-        sbEl.shadowRoot.appendChild(st);
-      }
-    }
-
-    const tabsEl = doc.getElementById("tabbrowser-tabs");
-    if (tabsEl) {
-      tabsEl.setAttribute("orient", "vertical");
-      tabsEl.setAttribute("expanded", "");
-      if (!tabsEl.__ondeExpandedObs) {
-        tabsEl.__ondeExpandedObs = new win.MutationObserver(() => {
-          if (!tabsEl.hasAttribute("expanded")) tabsEl.setAttribute("expanded", "");
-        });
-        tabsEl.__ondeExpandedObs.observe(tabsEl, { attributes: true, attributeFilter: ["expanded"] });
-      }
-    }
-
-    const sidebarBox = doc.getElementById("sidebar-box");
-    if (sidebarBox && !sidebarBox.hidden) {
-      try { if (win.SidebarController?.hide) win.SidebarController.hide(); } catch {}
-      sidebarBox.hidden = true;
-    }
   }
 
   function mountZenSidebar() {
@@ -1660,13 +1794,10 @@
       clearBtn.addEventListener("click", clearWorkspaceTabs);
       divider.appendChild(clearBtn);
 
-      // 4. Onglets temporaires + ligne "+ Nouvel onglet" juste sous le dernier onglet
+      // 4. Liste des onglets temporaires Onde + ligne "+ Nouvel onglet" JUSTE SOUS LE DERNIER ONGLET
       const tempScroll = el("div", { id: "onde-temp-tabs-scroll" });
-      const nativeSidebar =
-        doc.getElementById("sidebar-main") ||
-        doc.querySelector("sidebar-main") ||
-        doc.getElementById("vertical-tabs");
-      if (nativeSidebar) tempScroll.appendChild(nativeSidebar);
+      const tempList = el("div", { id: "onde-temp-tabs-list" });
+      tempScroll.appendChild(tempList);
 
       const inlineNewTabBtn = el("button", {
         id: "onde-inline-newtab-btn",
@@ -1713,15 +1844,14 @@
       shell.appendChild(bottom);
     }
 
-    forceVerticalTabsExpanded();
+    hideNativeSidebarContainers();
     setupQuickMenu();
+    setupOndeTabContextMenu();
     setupSitePopover();
     setupWorkspaceModal();
     setupFolderModal();
-    setupTabContextMenuHook();
     shortenUrlbarPlaceholder();
-    renderPinnedSection();
-    renderFoldersSection();
+    renderAllTabLists();
     renderWorkspaceDock();
   }
 
@@ -2094,35 +2224,33 @@
 
       if (win.gBrowser.addTabsProgressListener) {
         win.gBrowser.addTabsProgressListener({
-          onLocationChange() { syncNavButtons(); },
+          onLocationChange() {
+            syncNavButtons();
+            renderAllTabLists();
+          },
         });
       }
 
       win.gBrowser.tabContainer.addEventListener("TabOpen", (ev) => {
         const tab = ev.target;
         if (tab && !tab.dataset.ondeWorkspace) tab.dataset.ondeWorkspace = activeWorkspaceId;
+        renderAllTabLists();
         win.setTimeout(() => {
           redirectAboutNewTab(tab);
           syncNavButtons();
+          renderAllTabLists();
         }, 40);
       });
 
       win.gBrowser.tabContainer.addEventListener("TabSelect", () => {
         recordTabFocus(win.gBrowser.selectedTab);
         syncNavButtons();
-        renderPinnedSection();
-        renderFoldersSection();
+        renderAllTabLists();
       });
 
-      win.gBrowser.tabContainer.addEventListener("TabPinned", () => {
-        renderPinnedSection();
-        renderFoldersSection();
-      });
-
-      win.gBrowser.tabContainer.addEventListener("TabUnpinned", () => {
-        renderPinnedSection();
-        renderFoldersSection();
-      });
+      win.gBrowser.tabContainer.addEventListener("TabPinned", () => renderAllTabLists());
+      win.gBrowser.tabContainer.addEventListener("TabUnpinned", () => renderAllTabLists());
+      win.gBrowser.tabContainer.addEventListener("TabMove", () => renderAllTabLists());
 
       win.gBrowser.tabContainer.addEventListener("TabClose", (ev) => {
         const closed = ev.target;
@@ -2130,10 +2258,7 @@
         if (idx !== -1) tabMruStack.splice(idx, 1);
         if (splitTabs && splitTabs.includes(closed)) clearSplitScreen();
 
-        win.setTimeout(() => {
-          renderPinnedSection();
-          renderFoldersSection();
-        }, 20);
+        win.setTimeout(() => renderAllTabLists(), 20);
 
         if (closed === win.gBrowser.selectedTab) {
           for (let i = tabMruStack.length - 1; i >= 0; i--) {
@@ -2153,19 +2278,7 @@
         if (tab && tab.dataset.ondeCustomTitle && tab.getAttribute("label") !== tab.dataset.ondeCustomTitle) {
           tab.setAttribute("label", tab.dataset.ondeCustomTitle);
         }
-        if (tab && (tab.pinned || tab.dataset.ondeFolderId)) {
-          renderPinnedSection();
-          renderFoldersSection();
-        }
-      });
-
-      win.gBrowser.tabContainer.addEventListener("dblclick", (ev) => {
-        const tab = ev.target?.closest ? ev.target.closest(".tabbrowser-tab") : null;
-        if (tab && !ev.target.closest(".tab-close-button")) {
-          ev.preventDefault();
-          ev.stopPropagation();
-          startInlineTabRename(tab);
-        }
+        renderAllTabLists();
       });
     }
 
@@ -2306,6 +2419,7 @@
     setCompactMode: applyCompactMode,
     openLibrary: openOndeLibrary,
     openSettings: openOndeSettings,
+    openWelcome: () => openOrFocusSpecialTab(ONDE_WELCOME_URL),
     openPalette,
     toggleToolbarCustomizer,
   };
@@ -2323,6 +2437,7 @@
       doc.getElementById("onde-sidebar-shell") &&
       doc.getElementById("onde-top-bar") &&
       doc.getElementById("onde-win-close") &&
+      doc.getElementById("onde-temp-tabs-list") &&
       doc.getElementById("onde-inline-newtab-btn") &&
       doc.getElementById("onde-site-menu-btn") &&
       doc.getElementById("onde-palette-backdrop")
@@ -2333,10 +2448,12 @@
     }
 
     // Journal de vérification pour le test automatique CI Windows
+    let isCiRun = false;
     try {
       const env = Cc["@mozilla.org/process/environment;1"].getService(Ci.nsIEnvironment);
       const uiLog = env.get("ONDE_UI_LOG");
       if (uiLog) {
+        isCiRun = true;
         const lf = Cc["@mozilla.org/file/local;1"].createInstance(Ci.nsIFile);
         lf.initWithPath(uiLog);
         const st = Cc["@mozilla.org/network/file-output-stream;1"].createInstance(Ci.nsIFileOutputStream);
@@ -2346,6 +2463,19 @@
         st.close();
       }
     } catch {}
+
+    // Assistant animé de premier lancement (permet de choisir tous ses paramètres dès le début)
+    if (!isCiRun && !getBoolPref("onde.onboardingCompleted", false)) {
+      win.setTimeout(() => {
+        try {
+          if (win.gBrowser && win.gBrowser.selectedBrowser) {
+            win.gBrowser.selectedBrowser.loadURI(Services.io.newURI(ONDE_WELCOME_URL), {
+              triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal(),
+            });
+          }
+        } catch {}
+      }, 120);
+    }
   } catch (e) {
     console.error("[Onde] Erreur d'initialisation UI:", e);
   }

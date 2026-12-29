@@ -565,6 +565,8 @@ html, body {
   appearance: none;
   width: 22px;
   height: 22px;
+  min-width: 22px;
+  flex-shrink: 0;
   border: 2px solid color-mix(in oklch, currentColor 25%, transparent);
   border-radius: var(--r-pill);
   padding: 0;

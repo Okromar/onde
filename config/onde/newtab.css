@@ -105,7 +105,21 @@ html, body {
 }
 
 .onde-waves-svg path {
-  transition: fill var(--dur-med) var(--ease-tide), d var(--dur-med) var(--ease-tide);
+  transition: fill var(--dur-med) var(--ease-tide);
+}
+
+@keyframes ondeWaveDrift {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(10px); }
+}
+
+:root[data-animate-waves="true"] .onde-waves-svg path {
+  animation: ondeWaveDrift 16s ease-in-out infinite;
+}
+
+:root[data-animate-waves="true"] .onde-waves-svg path:nth-child(even) {
+  animation-duration: 21s;
+  animation-direction: reverse;
 }
 
 .onde-home {

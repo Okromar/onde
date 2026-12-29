@@ -57,7 +57,43 @@
       --line-subtle: oklch(0.90 calc(0.02 * var(--space-c)) var(--space-h) / 0.13);
       --accent: oklch(0.76 calc(0.110 * var(--space-c)) var(--space-h));
       --accent-fg: oklch(0.16 0.02 var(--space-h));
-      --focus-ring: oklch(0.76 calc(0.120 * var(--space-h));
+      --focus-ring: oklch(0.76 calc(0.120 * var(--space-c)) var(--space-h));
+    }
+
+    .presets-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+      gap: var(--s-8);
+    }
+
+    .preset-chip {
+      appearance: none;
+      padding: var(--s-8) var(--s-12);
+      border-radius: var(--r-item);
+      border: 1px solid var(--line-subtle);
+      background: var(--row-bg);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: var(--fs-meta);
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: var(--s-8);
+      cursor: pointer;
+      transition: background-color var(--dur-fast) var(--ease-tide),
+                  border-color var(--dur-fast) var(--ease-tide);
+    }
+
+    .preset-chip:hover {
+      background: var(--row-active);
+      border-color: var(--accent);
+    }
+
+    .preset-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      flex-shrink: 0;
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -446,15 +482,18 @@
           <h1>Paramètres d'Onde</h1>
           <p>Direction « Brume &amp; Marée » · Couleurs OKLCH, géométrie, accueil, raccourcis et partage JSON</p>
         </div>
-        <div style="display:flex;gap:8px;">
+        <div style="display:flex;flex-wrap:wrap;gap:8px;">
+          <button type="button" id="btn-replay-welcome" class="btn">Assistant de bienvenue</button>
           <button type="button" id="btn-open-lib" class="btn">Bibliothèque (Ctrl+H)</button>
           <button type="button" id="btn-gecko-prefs" class="btn">Système avancé →</button>
         </div>
       </header>
 
-      <!-- 1. Espaces & Couleur d'accent -->
+      <!-- 1. Ambiances prédéfinies, Espaces & Couleur d'accent -->
       <section class="card">
-        <h2>Espaces &amp; Couleurs OKLCH</h2>
+        <h2>Ambiances &amp; Couleurs OKLCH</h2>
+
+        <div class="presets-grid" id="presets-grid"></div>
 
         <div class="row">
           <div class="row-info">
@@ -484,11 +523,19 @@
             <button type="button" id="btn-clear-accent" class="btn" style="height:32px;font-size:12px;">Suivre l'espace</button>
           </div>
         </div>
+
+        <div class="row">
+          <div class="row-info">
+            Reflet de marée sur le cadre
+            <small>Légère nuance diagonale dérivée de l'espace actif</small>
+          </div>
+          <button type="button" id="sw-chrome-grad" class="onde-switch" role="switch" aria-checked="false"></button>
+        </div>
       </section>
 
-      <!-- 2. Typographie, Densité & Rayons imbriqués -->
+      <!-- 2. Typographie, Densité, Styles & Rayons imbriqués -->
       <section class="card">
-        <h2>Typographie, Densité &amp; Rayons</h2>
+        <h2>Typographie, Style &amp; Géométrie</h2>
 
         <div class="row">
           <div class="row-info">Police de l'interface</div>
@@ -501,11 +548,38 @@
         </div>
 
         <div class="row">
+          <div class="row-info">Taille du texte de l'interface</div>
+          <div class="range-wrap">
+            <input type="range" id="rng-fontsize" class="onde-range" min="12" max="15" step="1" value="13" />
+            <span id="val-fontsize" class="range-val">13 px</span>
+          </div>
+        </div>
+
+        <div class="row">
           <div class="row-info">Densité des barres et onglets</div>
           <div class="seg-group" id="seg-density">
             <button type="button" class="seg-btn" data-val="compact">Compacte</button>
             <button type="button" class="seg-btn" data-val="normal">Normale</button>
             <button type="button" class="seg-btn" data-val="airy">Aérée</button>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="row-info">Style des onglets</div>
+          <div class="seg-group" id="seg-tab-style">
+            <button type="button" class="seg-btn" data-val="pebble">Galet</button>
+            <button type="button" class="seg-btn" data-val="pill">Pilule</button>
+            <button type="button" class="seg-btn" data-val="accent-bar">Ligne d'accent</button>
+            <button type="button" class="seg-btn" data-val="minimal">Minimal</button>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="row-info">Style de la barre d'adresse</div>
+          <div class="seg-group" id="seg-urlbar-style">
+            <button type="button" class="seg-btn" data-val="pill">Galet</button>
+            <button type="button" class="seg-btn" data-val="soft">Arrondi doux</button>
+            <button type="button" class="seg-btn" data-val="flat">Minimal plat</button>
           </div>
         </div>
 
@@ -531,8 +605,12 @@
         </div>
 
         <div class="row">
-          <div class="row-info">Animations fluides (160–240 ms, sans rebond)</div>
-          <button type="button" id="sw-anim" class="onde-switch" role="switch" aria-checked="true"></button>
+          <div class="row-info">Vitesse des animations</div>
+          <div class="seg-group" id="seg-anim-speed">
+            <button type="button" class="seg-btn" data-val="normal">Fluide (240 ms)</button>
+            <button type="button" class="seg-btn" data-val="fast">Rapide (120 ms)</button>
+            <button type="button" class="seg-btn" data-val="off">Désactivées</button>
+          </div>
         </div>
       </section>
 
@@ -553,6 +631,14 @@
           <div class="range-wrap">
             <input type="range" id="rng-sb-width" class="onde-range" min="200" max="320" step="4" value="240" />
             <span id="val-sb-width" class="range-val">240 px</span>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="row-info">Opacité de la barre latérale</div>
+          <div class="range-wrap">
+            <input type="range" id="rng-sb-alpha" class="onde-range" min="70" max="100" step="5" value="100" />
+            <span id="val-sb-alpha" class="range-val">100 %</span>
           </div>
         </div>
 
@@ -602,6 +688,14 @@
             </div>
             <input type="color" id="in-wave-custom" class="color-dot" value="#0d9488" />
           </div>
+        </div>
+
+        <div class="row">
+          <div class="row-info">
+            Mouvement lent des vagues
+            <small>Respiration douce sur l'accueil (respecte la réduction de mouvement Windows)</small>
+          </div>
+          <button type="button" id="sw-anim-waves" class="onde-switch" role="switch" aria-checked="false"></button>
         </div>
 
         <div class="row">

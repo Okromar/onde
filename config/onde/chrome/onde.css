@@ -1627,3 +1627,125 @@ sidebar-main::part(tools-and-extensions) {
 #main-window[onde-theme="dark"] .onde-chip-btn[data-active="true"] {
   color: oklch(0.16 0.02 var(--space-h)) !important;
 }
+
+/* ==========================================================================
+ * Onde v0.9.1 — Liste d'onglets native Onde (#onde-temp-tabs-list) + Custom++
+ * ========================================================================== */
+#onde-temp-tabs-list {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: var(--s-4) !important;
+  width: 100% !important;
+  flex: 0 0 auto !important;
+}
+
+.onde-temp-tab-row {
+  position: relative !important;
+}
+
+.onde-tab-x-btn {
+  appearance: none !important;
+  width: 22px !important;
+  height: 22px !important;
+  min-width: 22px !important;
+  padding: 0 !important;
+  border: none !important;
+  border-radius: 6px !important;
+  background: transparent !important;
+  color: var(--text-secondary) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  opacity: 0 !important;
+  cursor: pointer !important;
+  flex-shrink: 0 !important;
+  transition: opacity var(--dur-fast) var(--ease-tide),
+              background-color var(--dur-fast) var(--ease-tide),
+              color var(--dur-fast) var(--ease-tide) !important;
+}
+
+.onde-temp-tab-row:hover .onde-tab-x-btn,
+.onde-temp-tab-row[data-active="true"] .onde-tab-x-btn {
+  opacity: 0.78 !important;
+}
+
+.onde-tab-x-btn:hover {
+  opacity: 1 !important;
+  background-color: var(--surface-subtle) !important;
+  color: var(--text-primary) !important;
+}
+
+#onde-tab-ctx-menu {
+  position: fixed !important;
+  z-index: 100045 !important;
+  min-width: 212px !important;
+  padding: var(--s-8) !important;
+  border-radius: var(--r-card) !important;
+  background-color: var(--float-bg) !important;
+  border: 1px solid var(--float-border) !important;
+  box-shadow: var(--shadow-float) !important;
+  display: none !important;
+  flex-direction: column !important;
+  gap: var(--s-4) !important;
+}
+
+#onde-tab-ctx-menu[data-open="true"] {
+  display: flex !important;
+}
+
+/* Styles d'onglets personnalisables : Galet (défaut), Pilule, Ligne d'accent, Minimal */
+#main-window[onde-tab-style="pill"] .onde-sidebar-row {
+  border-radius: var(--r-pill) !important;
+}
+
+#main-window[onde-tab-style="accent-bar"] .onde-temp-tab-row[data-active="true"]::before {
+  content: "" !important;
+  position: absolute !important;
+  left: 0 !important;
+  top: 7px !important;
+  bottom: 7px !important;
+  width: 3px !important;
+  border-radius: 3px !important;
+  background-color: var(--accent) !important;
+}
+
+#main-window[onde-tab-style="minimal"] .onde-sidebar-row[data-active="true"] {
+  background-color: transparent !important;
+  color: var(--accent) !important;
+  font-weight: 600 !important;
+}
+
+/* Styles de la barre d'adresse : Galet (pilule), Arrondi doux, Minimal plat */
+#main-window[onde-urlbar-style="soft"] #onde-urlbar-shell {
+  border-radius: var(--r-tab) !important;
+}
+
+#main-window[onde-urlbar-style="flat"] #onde-urlbar-shell {
+  border-radius: var(--r-ctrl) !important;
+  background-color: var(--surface-subtle) !important;
+  border-color: transparent !important;
+}
+
+/* Vitesse d'animation configurable */
+#main-window[onde-anim-speed="fast"] {
+  --dur-fast: 120ms !important;
+  --dur-med: 160ms !important;
+}
+
+/* Douceur / Opacité de la barre latérale */
+#onde-sidebar-shell {
+  background-color: color-mix(in oklch, var(--sidebar) var(--onde-sb-alpha, 100%), transparent) !important;
+}
+
+/* Reflet de marée subtil sur le chrome si activé */
+#main-window[onde-chrome-gradient="true"] #navigator-toolbox,
+#main-window[onde-chrome-gradient="true"] #onde-top-bar,
+#main-window[onde-chrome-gradient="true"] #browser,
+#main-window[onde-chrome-gradient="true"] #tabbrowser-tabbox {
+  background-image: linear-gradient(
+    135deg,
+    var(--chrome),
+    color-mix(in oklch, var(--accent) 12%, var(--chrome))
+  ) !important;
+}
+
