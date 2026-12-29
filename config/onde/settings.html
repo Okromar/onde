@@ -3,241 +3,714 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Paramètres d'Onde</title>
+  <title>Paramètres — Onde</title>
   <style>
+    /* Onde v0.9.0 — Paramètres complets (Point 9)
+     * Direction 3 : « Brume & Marée »
+     * Échelle unique : 4, 8, 12, 16, 24, 32 px
+     * 3 tailles de texte strictes : 16 px / 13 px / 12 px
+     * Zéro case à cocher ou liste déroulante native non stylée.
+     */
     :root {
-      --accent: #38bdf8;
-      --bg-base: #13161c;
-      --tint: 7%;
-      --bg: color-mix(in srgb, var(--accent) var(--tint), var(--bg-base));
-      --surface: rgba(255, 255, 255, 0.055);
-      --surface-hover: rgba(255, 255, 255, 0.095);
-      --border: rgba(255, 255, 255, 0.09);
-      --text: #eef2f6;
-      --muted: #94a3b8;
+      --s-4: 4px;
+      --s-8: 8px;
+      --s-12: 12px;
+      --s-16: 16px;
+      --s-24: 24px;
+      --s-32: 32px;
+
+      --space-h: 185;
+      --space-c: 1;
+
+      --r-card: 16px;
+      --r-item: 12px;
+      --r-ctrl: 10px;
+      --r-pill: 999px;
+
+      --fs-title: 16px;
+      --fs-body: 13px;
+      --fs-meta: 12px;
+
+      --ease-tide: cubic-bezier(0.25, 0.9, 0.3, 1);
+      --dur-fast: 160ms;
+      --dur-med: 240ms;
+
+      --bg: oklch(0.985 calc(0.006 * var(--space-c)) var(--space-h));
+      --card-bg: oklch(0.955 calc(0.013 * var(--space-c)) var(--space-h));
+      --row-bg: oklch(0.976 calc(0.008 * var(--space-c)) var(--space-h));
+      --row-active: oklch(0.998 calc(0.003 * var(--space-c)) var(--space-h));
+      --text-primary: oklch(0.22 calc(0.026 * var(--space-c)) var(--space-h));
+      --text-secondary: oklch(0.42 calc(0.024 * var(--space-c)) var(--space-h));
+      --line-subtle: oklch(0.24 calc(0.03 * var(--space-c)) var(--space-h) / 0.12);
+      --accent: oklch(0.46 calc(0.115 * var(--space-c)) var(--space-h));
+      --accent-fg: #ffffff;
+      --focus-ring: oklch(0.46 calc(0.125 * var(--space-c)) var(--space-h));
     }
-    :root[data-theme="light"] {
-      --bg-base: #f2f4f8;
-      --bg: color-mix(in srgb, var(--accent) var(--tint), var(--bg-base));
-      --surface: rgba(255, 255, 255, 0.85);
-      --surface-hover: #ffffff;
-      --border: rgba(15, 23, 42, 0.10);
-      --text: #0f172a;
-      --muted: #64748b;
+
+    :root[data-theme="dark"] {
+      --bg: oklch(0.165 calc(0.020 * var(--space-c)) var(--space-h));
+      --card-bg: oklch(0.210 calc(0.024 * var(--space-c)) var(--space-h));
+      --row-bg: oklch(0.242 calc(0.026 * var(--space-c)) var(--space-h));
+      --row-active: oklch(0.300 calc(0.032 * var(--space-c)) var(--space-h));
+      --text-primary: oklch(0.94 calc(0.010 * var(--space-c)) var(--space-h));
+      --text-secondary: oklch(0.73 calc(0.018 * var(--space-c)) var(--space-h));
+      --line-subtle: oklch(0.90 calc(0.02 * var(--space-c)) var(--space-h) / 0.13);
+      --accent: oklch(0.76 calc(0.110 * var(--space-c)) var(--space-h));
+      --accent-fg: oklch(0.16 0.02 var(--space-h));
+      --focus-ring: oklch(0.76 calc(0.120 * var(--space-h));
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition-duration: 0ms !important; }
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
     body {
       min-height: 100vh;
       background: var(--bg);
-      color: var(--text);
+      color: var(--text-primary);
       font-family: "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
-      padding: 40px 24px 64px;
+      font-size: var(--fs-body);
+      padding: var(--s-32) var(--s-24);
       display: flex;
       justify-content: center;
+      -webkit-font-smoothing: antialiased;
     }
-    .wrap {
-      width: min(760px, 100%);
+
+    .layout {
+      width: min(1080px, 100%);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 320px;
+      gap: var(--s-24);
+      align-items: start;
+    }
+
+    .main-col {
       display: flex;
       flex-direction: column;
-      gap: 22px;
+      gap: var(--s-24);
     }
-    .top {
+
+    .page-head {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
-      padding-bottom: 12px;
-      border-bottom: 1px solid var(--border);
+      gap: var(--s-16);
+      padding-bottom: var(--s-16);
+      border-bottom: 1px solid var(--line-subtle);
     }
-    .top h1 { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; }
-    .top p { font-size: 13px; color: var(--muted); margin-top: 3px; }
+
+    .page-head h1 {
+      font-size: var(--fs-title);
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .page-head p {
+      font-size: var(--fs-meta);
+      color: var(--text-secondary);
+      margin-top: var(--s-4);
+    }
+
     .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 18px 20px;
+      padding: var(--s-24);
+      border-radius: var(--r-card);
+      background: var(--card-bg);
+      border: 1px solid var(--line-subtle);
       display: flex;
       flex-direction: column;
-      gap: 14px;
+      gap: var(--s-16);
     }
+
     .card h2 {
-      font-size: 13px;
+      font-size: var(--fs-title);
       font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      color: var(--muted);
+      letter-spacing: -0.015em;
     }
+
     .row {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
-      font-size: 14px;
+      gap: var(--s-12);
     }
-    .row small { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
-    select, input[type="text"] {
-      padding: 7px 11px;
-      border-radius: 9px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--text);
-      font-size: 13px;
+
+    .row-info small {
+      display: block;
+      font-size: var(--fs-meta);
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    /* Groupes segmentés (remplacent les <select> natifs) */
+    .seg-group {
+      display: inline-flex;
+      flex-wrap: wrap;
+      padding: var(--s-4);
+      border-radius: var(--r-pill);
+      background: var(--row-bg);
+      border: 1px solid var(--line-subtle);
+      gap: var(--s-4);
+    }
+
+    .seg-btn {
+      appearance: none;
+      height: 28px;
+      padding: 0 var(--s-12);
+      border: none;
+      border-radius: var(--r-pill);
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: var(--fs-meta);
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color var(--dur-fast) var(--ease-tide),
+                  color var(--dur-fast) var(--ease-tide);
+    }
+
+    .seg-btn[data-active="true"] {
+      background: var(--accent);
+      color: var(--accent-fg);
+      font-weight: 600;
+    }
+
+    /* Interrupteur personnalisé (zéro checkbox native) */
+    .onde-switch {
+      appearance: none;
+      width: 40px;
+      height: 24px;
+      border-radius: var(--r-pill);
+      border: 1px solid var(--line-subtle);
+      background: var(--row-bg);
+      position: relative;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background-color var(--dur-fast) var(--ease-tide);
+    }
+
+    .onde-switch[aria-checked="true"] {
+      background: var(--accent);
+      border-color: transparent;
+    }
+
+    .onde-switch::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #ffffff;
+      transition: transform var(--dur-fast) var(--ease-tide);
+    }
+
+    .onde-switch[aria-checked="true"]::after {
+      transform: translateX(16px);
+    }
+
+    /* Curseur stylé */
+    .range-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--s-12);
+    }
+
+    .onde-range {
+      appearance: none;
+      width: 148px;
+      height: 6px;
+      border-radius: var(--r-pill);
+      background: var(--line-subtle);
+      outline: none;
+      cursor: pointer;
+    }
+
+    .onde-range::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border: none;
+      border-radius: 50%;
+      background: var(--accent);
+      cursor: pointer;
+    }
+
+    .range-val {
+      min-width: 48px;
+      text-align: right;
+      font-size: var(--fs-meta);
+      font-variant-numeric: tabular-nums;
+      color: var(--text-secondary);
+    }
+
+    .text-in {
+      height: 36px;
+      padding: 0 var(--s-12);
+      border-radius: var(--r-ctrl);
+      border: 1px solid var(--line-subtle);
+      background: var(--row-bg);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: var(--fs-body);
       outline: none;
     }
-    input[type="color"] {
-      width: 42px;
-      height: 30px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
+
+    .text-in:focus { border-color: var(--accent); }
+
+    .color-dot {
+      appearance: none;
+      width: 32px;
+      height: 32px;
+      border-radius: var(--r-pill);
+      border: 2px solid var(--line-subtle);
       background: transparent;
+      padding: 0;
       cursor: pointer;
+      overflow: hidden;
     }
-    input[type="range"] { width: 150px; accent-color: var(--accent); }
-    input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; }
+
+    .color-dot::-moz-color-swatch { border: none; border-radius: var(--r-pill); }
+
     .btn {
-      padding: 8px 14px;
-      border-radius: 9px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text);
-      font-size: 13px;
+      appearance: none;
+      height: 36px;
+      padding: 0 var(--s-16);
+      border-radius: var(--r-ctrl);
+      border: 1px solid var(--line-subtle);
+      background: var(--row-bg);
+      color: var(--text-primary);
+      font-family: inherit;
+      font-size: var(--fs-body);
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: var(--s-8);
       cursor: pointer;
-      transition: background 140ms ease;
+      transition: background-color var(--dur-fast) var(--ease-tide);
     }
-    .btn:hover { background: var(--surface-hover); }
-    .btn-accent {
+
+    .btn:hover { background: var(--row-active); }
+    .btn-primary {
       background: var(--accent);
-      color: #0b1120;
+      color: var(--accent-fg);
       border-color: transparent;
       font-weight: 600;
     }
-    .presets {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-      gap: 10px;
+
+    button:focus-visible, input:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 2px;
     }
-    .preset {
+
+    /* Liste des espaces & raccourcis clavier */
+    .ws-list, .sc-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--s-8);
+    }
+
+    .ws-row, .sc-row {
       display: flex;
       align-items: center;
-      gap: 10px;
-      padding: 10px 12px;
-      border-radius: 11px;
-      border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--text);
+      gap: var(--s-8);
+      padding: var(--s-8) var(--s-12);
+      border-radius: var(--r-item);
+      background: var(--row-bg);
+      border: 1px solid var(--line-subtle);
+    }
+
+    .sc-key-btn {
+      appearance: none;
+      height: 28px;
+      padding: 0 var(--s-12);
+      border-radius: 8px;
+      border: 1px solid var(--line-subtle);
+      background: var(--card-bg);
+      color: var(--text-primary);
+      font-family: "Cascadia Code", ui-monospace, monospace;
+      font-size: var(--fs-meta);
       cursor: pointer;
-      text-align: left;
     }
-    .preset:hover { background: var(--surface-hover); }
-    .swatch { width: 20px; height: 20px; border-radius: 50%; flex-shrink: 0; }
-    .ws-list { display: flex; flex-direction: column; gap: 8px; }
-    .ws-item {
+
+    .sc-key-btn[data-recording="true"] {
+      background: var(--accent);
+      color: var(--accent-fg);
+      border-color: transparent;
+    }
+
+    /* Colonne droite collante : APERÇU EN DIRECT */
+    .preview-sticky {
+      position: sticky;
+      top: var(--s-24);
+      padding: var(--s-16);
+      border-radius: var(--r-card);
+      background: var(--card-bg);
+      border: 1px solid var(--line-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: var(--s-12);
+    }
+
+    .preview-window {
+      height: 248px;
+      border: 1px solid var(--line-subtle);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: background-color var(--dur-med) var(--ease-tide),
+                  border-radius var(--dur-fast) var(--ease-tide);
+    }
+
+    .preview-top {
+      height: 26px;
+      padding: 0 var(--s-8);
       display: flex;
       align-items: center;
-      gap: 10px;
-      padding: 8px 10px;
-      border-radius: 10px;
-      background: var(--bg);
-      border: 1px solid var(--border);
+      gap: var(--s-4);
     }
-    .ws-item input[type="text"] { flex: 1; }
+
+    .preview-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      opacity: 0.45;
+      background: currentColor;
+    }
+
+    .preview-url {
+      flex: 1;
+      height: 16px;
+      border-radius: 999px;
+      margin: 0 var(--s-4);
+    }
+
+    .preview-body {
+      flex: 1;
+      display: flex;
+      min-height: 0;
+    }
+
+    .preview-sb {
+      width: 72px;
+      padding: var(--s-8);
+      display: flex;
+      flex-direction: column;
+      gap: var(--s-4);
+    }
+
+    .preview-tab {
+      height: 14px;
+      border-radius: 5px;
+    }
+
+    .preview-content {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: var(--s-8);
+    }
+
+    .preview-waves {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .contrast-badge {
+      font-size: var(--fs-meta);
+      color: var(--text-secondary);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    @media (max-width: 880px) {
+      .layout { grid-template-columns: 1fr; }
+      .preview-sticky { position: static; order: -1; }
+    }
   </style>
 </head>
 <body>
-  <div class="wrap">
-    <div class="top">
-      <div>
-        <h1>Paramètres d'Onde</h1>
-        <p>Couleur du fond, thème derrière, barre latérale, espaces de travail et confort</p>
-      </div>
-      <button id="open-gecko-prefs" class="btn">Paramètres système avancés →</button>
+  <div class="layout">
+    <div class="main-col">
+      <header class="page-head">
+        <div>
+          <h1>Paramètres d'Onde</h1>
+          <p>Direction « Brume &amp; Marée » · Couleurs OKLCH, géométrie, accueil, raccourcis et partage JSON</p>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button type="button" id="btn-open-lib" class="btn">Bibliothèque (Ctrl+H)</button>
+          <button type="button" id="btn-gecko-prefs" class="btn">Système avancé →</button>
+        </div>
+      </header>
+
+      <!-- 1. Espaces & Couleur d'accent -->
+      <section class="card">
+        <h2>Espaces &amp; Couleurs OKLCH</h2>
+
+        <div class="row">
+          <div class="row-info">
+            Mode lumineux
+            <small>Contraste texte garanti ≥ 4,5:1 en clair comme en sombre</small>
+          </div>
+          <div class="seg-group" id="seg-theme">
+            <button type="button" class="seg-btn" data-val="light">Brume d'Aube (Clair)</button>
+            <button type="button" class="seg-btn" data-val="dark">Marée de Nuit (Sombre)</button>
+            <button type="button" class="seg-btn" data-val="auto">Auto</button>
+          </div>
+        </div>
+
+        <div class="ws-list" id="ws-list"></div>
+        <div style="display:flex;gap:8px;">
+          <button type="button" id="btn-add-ws" class="btn btn-primary">+ Nouvel espace</button>
+          <button type="button" id="btn-open-spaces-board" class="btn">Vue en colonnes…</button>
+        </div>
+
+        <div class="row">
+          <div class="row-info">
+            Couleur d'accent globale forcée
+            <small>Par défaut, Onde dérive ses teintes de l'espace actif</small>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <input type="color" id="in-accent-override" class="color-dot" value="#0d9488" />
+            <button type="button" id="btn-clear-accent" class="btn" style="height:32px;font-size:12px;">Suivre l'espace</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Typographie, Densité & Rayons imbriqués -->
+      <section class="card">
+        <h2>Typographie, Densité &amp; Rayons</h2>
+
+        <div class="row">
+          <div class="row-info">Police de l'interface</div>
+          <div class="seg-group" id="seg-font">
+            <button type="button" class="seg-btn" data-val="system">Système</button>
+            <button type="button" class="seg-btn" data-val="humanist">Humaniste</button>
+            <button type="button" class="seg-btn" data-val="mono">Monospace</button>
+            <button type="button" class="seg-btn" data-val="serif">Serif</button>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="row-info">Densité des barres et onglets</div>
+          <div class="seg-group" id="seg-density">
+            <button type="button" class="seg-btn" data-val="compact">Compacte</button>
+            <button type="button" class="seg-btn" data-val="normal">Normale</button>
+            <button type="button" class="seg-btn" data-val="airy">Aérée</button>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="row-info">
+            Rayon extérieur des coins
+            <small id="nested-radius-readout">Rayon intérieur calculé : 12 px (20 − 8)</small>
+          </div>
+          <div class="range-wrap">
+            <input type="range" id="rng-radius" class="onde-range" min="8" max="24" value="20" />
+            <span id="val-radius" class="range-val">20 px</span>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="row-info">Marge d'encadrement (échelle 4–16 px)</div>
+          <div class="seg-group" id="seg-margin">
+            <button type="button" class="seg-btn" data-val="4">4 px</button>
+            <button type="button" class="seg-btn" data-val="8">8 px</button>
+            <button type="button" class="seg-btn" data-val="12">12 px</button>
+            <button type="button" class="seg-btn" data-val="16">16 px</button>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="row-info">Animations fluides (160–240 ms, sans rebond)</div>
+          <button type="button" id="sw-anim" class="onde-switch" role="switch" aria-checked="true"></button>
+        </div>
+      </section>
+
+      <!-- 3. Barre latérale & Barre d'outils -->
+      <section class="card">
+        <h2>Barre latérale &amp; Barre d'outils</h2>
+
+        <div class="row">
+          <div class="row-info">Position de la barre latérale</div>
+          <div class="seg-group" id="seg-sb-pos">
+            <button type="button" class="seg-btn" data-val="left">À gauche</button>
+            <button type="button" class="seg-btn" data-val="right">À droite</button>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="row-info">Largeur de la barre latérale</div>
+          <div class="range-wrap">
+            <input type="range" id="rng-sb-width" class="onde-range" min="200" max="320" step="4" value="240" />
+            <span id="val-sb-width" class="range-val">240 px</span>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="row-info">
+            Mode compact au survol
+            <small>Masque la barre latérale et la révèle au passage au bord</small>
+          </div>
+          <button type="button" id="sw-compact" class="onde-switch" role="switch" aria-checked="false"></button>
+        </div>
+
+        <div class="row">
+          <div class="row-info">Agencement des boutons de la barre supérieure</div>
+          <button type="button" id="btn-customize-toolbar" class="btn">Personnaliser par glisser-déposer…</button>
+        </div>
+      </section>
+
+      <!-- 4. Page d'accueil (Point 8) -->
+      <section class="card">
+        <h2>Page d'accueil « L'eau et l'onde »</h2>
+
+        <div class="row">
+          <div class="row-info">Forme des vagues</div>
+          <div class="seg-group" id="seg-wave-shape">
+            <button type="button" class="seg-btn" data-val="tide">Marée croisée</button>
+            <button type="button" class="seg-btn" data-val="crest">Crête</button>
+            <button type="button" class="seg-btn" data-val="swell">Houle</button>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="row-info">Nombre de couches superposées</div>
+          <div class="seg-group" id="seg-wave-layers">
+            <button type="button" class="seg-btn" data-val="3">3</button>
+            <button type="button" class="seg-btn" data-val="4">4</button>
+            <button type="button" class="seg-btn" data-val="5">5</button>
+            <button type="button" class="seg-btn" data-val="6">6</button>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="row-info">Couleurs des vagues</div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <div class="seg-group" id="seg-wave-color">
+              <button type="button" class="seg-btn" data-val="space">Suivre l'espace</button>
+              <button type="button" class="seg-btn" data-val="custom">Libre</button>
+            </div>
+            <input type="color" id="in-wave-custom" class="color-dot" value="#0d9488" />
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="row-info">
+            Image personnelle
+            <small>Remplace les vagues par une photo locale ou une URL</small>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+            <input type="text" id="in-bg-url" class="text-in" placeholder="https://…/image.jpg" style="width:190px;" />
+            <input type="file" id="in-bg-file" accept="image/*" hidden />
+            <button type="button" id="btn-pick-bg" class="btn">Fichier…</button>
+            <button type="button" id="btn-clear-bg" class="btn">Aucune</button>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="row-info">Afficher le logo Onde</div>
+          <button type="button" id="sw-show-logo" class="onde-switch" role="switch" aria-checked="true"></button>
+        </div>
+        <div class="row">
+          <div class="row-info">Afficher la barre de recherche</div>
+          <button type="button" id="sw-show-search" class="onde-switch" role="switch" aria-checked="true"></button>
+        </div>
+        <div class="row">
+          <div class="row-info">Afficher l'horloge et la date</div>
+          <button type="button" id="sw-show-clock" class="onde-switch" role="switch" aria-checked="false"></button>
+        </div>
+        <div class="row">
+          <div class="row-info">Afficher les raccourcis en galets</div>
+          <button type="button" id="sw-show-shortcuts" class="onde-switch" role="switch" aria-checked="true"></button>
+        </div>
+
+        <div class="row">
+          <div class="row-info">Moteur de recherche</div>
+          <div class="seg-group" id="seg-engine">
+            <button type="button" class="seg-btn" data-val="google">Google</button>
+            <button type="button" class="seg-btn" data-val="ddg">DuckDuckGo</button>
+            <button type="button" class="seg-btn" data-val="qwant">Qwant</button>
+            <button type="button" class="seg-btn" data-val="wiki">Wikipédia</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. Raccourcis clavier -->
+      <section class="card">
+        <div class="row">
+          <h2>Raccourcis clavier</h2>
+          <button type="button" id="btn-reset-sc" class="btn" style="height:32px;font-size:12px;">Rétablir par défaut</button>
+        </div>
+        <div class="sc-list" id="sc-list"></div>
+      </section>
+
+      <!-- 6. Performances, Import & Export JSON -->
+      <section class="card">
+        <h2>Performances &amp; Sauvegarde JSON</h2>
+
+        <div class="row">
+          <div class="row-info">Mettre en veille les onglets inactifs</div>
+          <button type="button" id="sw-sleep" class="onde-switch" role="switch" aria-checked="false"></button>
+        </div>
+
+        <div class="row">
+          <div class="row-info">
+            Exporter ou importer toute votre configuration
+            <small>Inclut espaces, couleurs, accueil, raccourcis et barre d'outils</small>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            <button type="button" id="btn-export-json" class="btn btn-primary">Exporter (.json)</button>
+            <button type="button" id="btn-import-json" class="btn">Importer (.json)</button>
+            <button type="button" id="btn-reset-all" class="btn">Réinitialiser</button>
+          </div>
+        </div>
+      </section>
     </div>
 
-    <section class="card">
-      <h2>Apparence & Couleur de fond</h2>
-      <div class="row">
-        <div>Thème d'Onde<small>S'applique à la barre latérale, au cadre et aux pages</small></div>
-        <select id="s-theme">
-          <option value="classic">Zen Classique (#aba7a4 / #a39e9b)</option>
-          <option value="dark">Sombre</option>
-          <option value="light">Clair</option>
-          <option value="auto">Automatique selon l'heure</option>
-        </select>
-      </div>
-      <div class="presets" id="s-presets"></div>
-    </section>
-
-    <section class="card">
-      <h2>Barre latérale & Mode compact (Zen)</h2>
-      <div class="row">
-        <div>Mode compact automatique<small>La barre se ferme toute seule et s'ouvre naturellement au passage de la souris au bord</small></div>
-        <input type="checkbox" id="s-compact" />
-      </div>
-      <div class="row">
-        <div>Position de la barre latérale</div>
-        <select id="s-pos">
-          <option value="left">À gauche</option>
-          <option value="right">À droite</option>
-        </select>
-      </div>
-      <div class="row">
-        <div>Largeur de la barre latérale</div>
-        <div style="display:flex;align-items:center;gap:8px;">
-          <input type="range" id="s-width" min="200" max="320" value="240" />
-          <span id="s-width-val" style="min-width:40px;font-size:12px;color:var(--muted);">240px</span>
+    <!-- Aperçu en direct -->
+    <aside class="preview-sticky" aria-label="Aperçu en direct">
+      <div style="font-size:16px;font-weight:600;">Aperçu en direct</div>
+      <div id="pv-win" class="preview-window">
+        <div id="pv-top" class="preview-top">
+          <span class="preview-dot"></span>
+          <span class="preview-dot"></span>
+          <span id="pv-url" class="preview-url"></span>
+          <span class="preview-dot"></span>
+        </div>
+        <div id="pv-body" class="preview-body">
+          <div id="pv-sb" class="preview-sb">
+            <div id="pv-tab-active" class="preview-tab"></div>
+            <div id="pv-tab-2" class="preview-tab" style="opacity:0.45;"></div>
+            <div id="pv-tab-3" class="preview-tab" style="opacity:0.35;"></div>
+          </div>
+          <div id="pv-frame-wrap" style="flex:1;display:flex;">
+            <div id="pv-content" class="preview-content">
+              <svg id="pv-waves" class="preview-waves" viewBox="0 0 400 260" preserveAspectRatio="none"></svg>
+              <div id="pv-clock" style="position:relative;z-index:1;font-size:12px;font-weight:600;" hidden>14:45</div>
+              <div id="pv-logo" style="position:relative;z-index:1;font-size:16px;font-weight:700;">Onde</div>
+              <div id="pv-search" style="position:relative;z-index:1;width:72%;height:18px;border-radius:999px;"></div>
+            </div>
+          </div>
         </div>
       </div>
-      <div class="row">
-        <div>Arrondi des coins de la page</div>
-        <div style="display:flex;align-items:center;gap:8px;">
-          <input type="range" id="s-radius" min="0" max="20" value="8" />
-          <span id="s-radius-val" style="min-width:40px;font-size:12px;color:var(--muted);">8px</span>
-        </div>
+      <div class="contrast-badge">
+        <span>Contraste texte OKLCH</span>
+        <strong id="pv-contrast">≥ 9,5:1 (AAA)</strong>
       </div>
-    </section>
-
-    <section class="card">
-      <h2>Page d'accueil & Recherche</h2>
-      <div class="row">
-        <div>Contenu de la page d'accueil</div>
-        <select id="s-newtab-content">
-          <option value="search">Logo Onde + Barre de recherche</option>
-          <option value="blank">Fond 6 couches seul</option>
-        </select>
-      </div>
-      <div class="row">
-        <div>Moteur de recherche</div>
-        <select id="s-engine">
-          <option value="google">Google</option>
-          <option value="ddg">DuckDuckGo</option>
-          <option value="qwant">Qwant</option>
-          <option value="wiki">Wikipedia</option>
-          <option value="yt">YouTube</option>
-        </select>
-      </div>
-    </section>
-
-    <section class="card">
-      <h2>Vos espaces de travail</h2>
-      <div class="ws-list" id="s-ws-list"></div>
-      <div>
-        <button id="s-ws-add" class="btn btn-accent">+ Créer un espace</button>
-      </div>
-    </section>
-
-    <section class="card">
-      <h2>Performances & Données</h2>
-      <div class="row">
-        <div>Mettre en veille les onglets inutilisés</div>
-        <input type="checkbox" id="s-sleep" />
-      </div>
-      <div class="row">
-        <div>Importer favoris & mots de passe d'un autre navigateur</div>
-        <button id="s-import" class="btn">Importer…</button>
-      </div>
-    </section>
+    </aside>
   </div>
 
+  <script src="chrome://onde/content/onde-icons.js"></script>
   <script src="chrome://onde/content/settings.js"></script>
 </body>
 </html>

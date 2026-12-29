@@ -3,64 +3,55 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Nouvel onglet</title>
+  <title>Nouvel onglet — Onde</title>
   <link rel="stylesheet" href="chrome://onde/content/newtab.css" />
 </head>
 <body>
-  <!-- Fond SVG plein écran : 6 couches plates sans ombre ni dégradé, crête à 70 % de la largeur -->
-  <svg
-    class="onde-bg-svg"
-    viewBox="0 0 1000 1000"
-    preserveAspectRatio="none"
-    aria-hidden="true"
-  >
-    <rect x="0" y="0" width="1000" height="1000" fill="#a7a7a7" />
-    <path d="M 0,255 C 290,255 535,115 700,115 C 825,115 915,220 1000,220 L 1000,1000 L 0,1000 Z" fill="#949494" />
-    <path d="M 0,415 C 300,415 540,170 700,170 C 825,170 915,335 1000,335 L 1000,1000 L 0,1000 Z" fill="#7d7d7d" />
-    <path d="M 0,575 C 310,575 545,230 700,230 C 825,230 915,460 1000,460 L 1000,1000 L 0,1000 Z" fill="#626262" />
-    <path d="M 0,735 C 320,735 550,300 700,300 C 825,300 915,595 1000,595 L 1000,1000 L 0,1000 Z" fill="#414141" />
-    <path d="M 0,885 C 330,885 555,385 700,385 C 825,385 915,735 1000,735 L 1000,1000 L 0,1000 Z" fill="#1b1b1b" />
-  </svg>
+  <div id="onde-wallpaper" class="onde-wallpaper" hidden></div>
+  <svg id="onde-waves-svg" class="onde-waves-svg" viewBox="0 0 1200 800" preserveAspectRatio="none" aria-hidden="true"></svg>
 
   <main class="onde-home">
-    <!-- Logo centré à ~23 % de la hauteur : icône 38 px + « Onde » 50 px gras blanc -->
-    <div id="onde-brand" class="onde-brand">
-      <svg class="onde-brand-icon" width="38" height="38" viewBox="0 0 38 38" fill="none" aria-hidden="true">
-        <path
-          d="M 4 15.5 C 9.5 8.5, 15.5 8.5, 19 14.5 C 22.5 20.5, 28.5 20.5, 34 13.5"
-          stroke="#ffffff"
-          stroke-width="3.6"
-          stroke-linecap="round"
-        />
-        <path
-          d="M 4 24.5 C 9.5 17.5, 15.5 17.5, 19 23.5 C 22.5 29.5, 28.5 29.5, 34 22.5"
-          stroke="#ffffff"
-          stroke-width="3.4"
-          stroke-linecap="round"
-        />
+    <div id="onde-clock-block" class="onde-clock-block" hidden>
+      <div id="onde-clock-time" class="onde-clock-time">12:00</div>
+      <div id="onde-clock-date" class="onde-clock-date"></div>
+    </div>
+
+    <div id="onde-brand-block" class="onde-brand-block">
+      <svg class="onde-brand-logo" width="38" height="38" viewBox="0 0 38 38" fill="none" aria-hidden="true">
+        <path d="M4 15.5C9.5 8.5 15.5 8.5 19 14.5C22.5 20.5 28.5 20.5 34 13.5" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+        <path d="M4 24.5C9.5 17.5 15.5 17.5 19 23.5C22.5 29.5 28.5 29.5 34 22.5" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
       </svg>
       <span class="onde-brand-word">Onde</span>
     </div>
 
-    <!-- Recherche centrée à ~36 % de la hauteur : min(850px, 60%) × 52 px, rayon 26, fond --field-dark, logo Google seul -->
-    <section id="onde-search-section" class="onde-search-section">
-      <form id="onde-search-form" class="onde-search-box" autocomplete="off">
-        <svg class="onde-google-logo" width="20" height="20" viewBox="0 0 48 48" aria-hidden="true">
-          <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
-          <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
-          <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
-          <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
-        </svg>
+    <section id="onde-search-block" class="onde-search-block">
+      <form id="onde-search-form" class="onde-galet-search" autocomplete="off">
+        <span id="onde-engine-icon" class="onde-engine-icon"></span>
         <input
           id="onde-search-input"
           type="text"
-          placeholder="Rechercher avec Google ou saisir une adresse"
+          placeholder="Rechercher sur le Web ou saisir une adresse…"
           autofocus
         />
       </form>
     </section>
+
+    <section id="onde-shortcuts-block" class="onde-shortcuts-block">
+      <div id="onde-shortcuts-row" class="onde-shortcuts-row"></div>
+
+      <!-- Popover d'ajout de raccourci (zéro prompt natif) -->
+      <form id="onde-add-sc-popover" class="onde-sc-popover" hidden>
+        <input id="onde-sc-title" type="text" placeholder="Nom (ex: Wikipédia)" required />
+        <input id="onde-sc-url" type="text" placeholder="Adresse (ex: fr.wikipedia.org)" required />
+        <div class="onde-sc-actions">
+          <button type="button" id="onde-sc-cancel" class="onde-sc-btn">Annuler</button>
+          <button type="submit" class="onde-sc-btn onde-sc-btn-primary">Ajouter</button>
+        </div>
+      </form>
+    </section>
   </main>
 
+  <script src="chrome://onde/content/onde-icons.js"></script>
   <script src="chrome://onde/content/newtab.js"></script>
 </body>
 </html>

@@ -1,7 +1,5 @@
-// Onde Browser — Arbre & Graphe d'historique façon Obsidian (Ctrl+Shift+H)
-// Lit le vrai historique Gecko (nsINavHistoryService) et l'affiche en
-// 1) Graphe interactif (domaines + pages reliées, zoom/pan, survol, clic = ouvrir)
-// 2) Arbre repliable par date et domaine.
+// Onde Browser v0.9.0 — Vue secondaire Graphe d'historique (Ctrl+Shift+H)
+// Menu de période personnalisé (zéro <select> natif, modèle image 8) + infobulle de titre au survol de chaque nœud.
 
 (function initOndeHistoryGraph(win) {
   if (!win || win.OndeHistoryGraph) return;
@@ -39,15 +37,14 @@
       container.containerOpen = true;
       for (let i = 0; i < container.childCount; i++) {
         const node = container.getChild(i);
-        if (!node.uri || node.uri.startsWith("about:") || node.uri.startsWith("moz-extension:")) continue;
+        if (!node.uri || node.uri.startsWith("about:") || node.uri.startsWith("chrome:") || node.uri.startsWith("moz-extension:")) continue;
         let host = "autres";
         try { host = new URL(node.uri).hostname.replace(/^www\./, "") || "autres"; } catch {}
         entries.push({
           title: node.title || host,
           url: node.uri,
           host,
-          time: Math.floor((node.time || 0) / 1000), // ms
-          visits: node.accessCount || 1,
+          time: Math.floor((node.time || 0) / 1000),
         });
       }
       container.containerOpen = false;
@@ -58,28 +55,12 @@
   }
 
   function hashColor(str) {
-    const palette = [
-      "#38bdf8", "#a855f7", "#10b981", "#f59e0b",
-      "#f43f5e", "#ec4899", "#14b8a6", "#6366f1",
-      "#84cc16", "#fb923c",
-    ];
+    const palette = ["#0d9488", "#0284c7", "#2563eb", "#059669", "#d97706", "#e11d48", "#4f46e5"];
     let h = 0;
     for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) | 0;
     return palette[Math.abs(h) % palette.length];
   }
 
-  function formatTime(ms) {
-    if (!ms) return "";
-    try {
-      const d = new Date(ms);
-      return d.toLocaleString("fr-FR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
-    } catch {
-      return "";
-    }
-  }
-
-  // État du graphe
-  let currentView = "graph"; // "graph" | "tree"
   let currentDays = 7;
   let searchQuery = "";
   let rawEntries = [];
@@ -93,12 +74,12 @@
   let dragMoved = false;
   let lastX = 0;
   let lastY = 0;
-  let animFrame = null;
 
-  function openUrlInTab(url) {
-    close();
+  function openUrlInTab(url, inBackground = false) {
+    if (!inBackground) close();
     if (win.gBrowser && url) {
-      win.gBrowser.selectedTab = win.gBrowser.addTrustedTab(url);
+      const tab = win.gBrowser.addTrustedTab(url);
+      if (!inBackground) win.gBrowser.selectedTab = tab;
     }
   }
 
@@ -116,74 +97,50 @@
 
     const builtNodes = [];
     const builtEdges = [];
-    const domains = Array.from(domainMap.entries()).slice(0, 28);
+    const domains = Array.from(domainMap.entries()).slice(0, 26);
     const domainCount = Math.max(1, domains.length);
 
-    // Nœud racine central "Onde"
-    const centerNode = {
-      id: "root",
-      type: "root",
-      label: "Historique",
-      x: 0,
-      y: 0,
-      r: 13,
-      color: "#a855f7",
-    };
+    const centerNode = { id: "root", type: "root", label: "Historique Onde", x: 0, y: 0, r: 12, color: "#0d9488" };
     builtNodes.push(centerNode);
-
-    const pageNodeByUrl = new Map();
 
     domains.forEach(([host, pages], idx) => {
       const angle = (idx / domainCount) * Math.PI * 2;
-      const ringR = 135 + (idx % 3) * 42;
+      const ringR = 135 + (idx % 3) * 40;
       const dx = Math.cos(angle) * ringR;
       const dy = Math.sin(angle) * ringR;
       const color = hashColor(host);
       const dNode = {
         id: "dom:" + host,
         type: "domain",
-        label: host,
-        count: pages.length,
+        label: `${host} (${pages.length})`,
         x: dx,
         y: dy,
-        r: Math.min(11, 6 + Math.sqrt(pages.length) * 1.4),
+        r: Math.min(10, 5.5 + Math.sqrt(pages.length) * 1.3),
         color,
       };
       builtNodes.push(dNode);
-      builtEdges.push({ from: centerNode, to: dNode, kind: "root" });
+      builtEdges.push({ from: centerNode, to: dNode });
 
-      const subPages = pages.slice(0, 12);
+      const subPages = pages.slice(0, 10);
       const subCount = Math.max(1, subPages.length);
       subPages.forEach((p, pIdx) => {
-        const spread = Math.min(Math.PI * 1.1, subCount * 0.32);
+        const spread = Math.min(Math.PI * 1.05, subCount * 0.30);
         const pAngle = angle - spread / 2 + (subCount === 1 ? 0 : (pIdx / (subCount - 1)) * spread);
-        const pDist = 58 + (pIdx % 2) * 24;
+        const pDist = 56 + (pIdx % 2) * 22;
         const pNode = {
           id: "page:" + p.url,
           type: "page",
           label: p.title,
           url: p.url,
-          host: p.host,
-          time: p.time,
           x: dx + Math.cos(pAngle) * pDist,
           y: dy + Math.sin(pAngle) * pDist,
           r: 4.5,
           color,
         };
         builtNodes.push(pNode);
-        builtEdges.push({ from: dNode, to: pNode, kind: "domain" });
-        pageNodeByUrl.set(p.url, pNode);
+        builtEdges.push({ from: dNode, to: pNode });
       });
     });
-
-    // Liens chronologiques légers entre pages visitées à moins de 15 min d'intervalle
-    for (let i = 0; i < filtered.length - 1; i++) {
-      const a = pageNodeByUrl.get(filtered[i].url);
-      const b = pageNodeByUrl.get(filtered[i + 1].url);
-      if (a && b && a !== b && Math.abs(filtered[i].time - filtered[i + 1].time) < 15 * 60 * 1000) {
-        builtEdges.push({ from: a, to: b, kind: "trail" });
-      }
-    }
 
     nodes = builtNodes;
     edges = builtEdges;
@@ -205,147 +162,61 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
 
-    const isLight = root.getAttribute("onde-theme") === "light";
-    const textCol = isLight ? "#0f172a" : "#e2e8f0";
-    const mutedCol = isLight ? "rgba(15,23,42,0.45)" : "rgba(226,232,240,0.45)";
-    const edgeBase = isLight ? "rgba(15,23,42,0.12)" : "rgba(255,255,255,0.12)";
-    const trailCol = isLight ? "rgba(168,85,247,0.22)" : "rgba(168,85,247,0.28)";
+    const isDark = root.getAttribute("onde-theme") === "dark";
+    const textCol = isDark ? "#e2e8f0" : "#1e293b";
+    const edgeBase = isDark ? "rgba(255,255,255,0.13)" : "rgba(15,23,42,0.13)";
 
     ctx.save();
     ctx.translate(w / 2 + panX, h / 2 + panY);
     ctx.scale(zoom, zoom);
 
-    // Arêtes
     for (const e of edges) {
       const highlighted = hoveredNode && (e.from === hoveredNode || e.to === hoveredNode);
       ctx.beginPath();
       ctx.moveTo(e.from.x, e.from.y);
       ctx.lineTo(e.to.x, e.to.y);
-      if (highlighted) {
-        ctx.strokeStyle = hoveredNode.color || "#a855f7";
-        ctx.lineWidth = 1.8 / zoom;
-      } else if (e.kind === "trail") {
-        ctx.strokeStyle = trailCol;
-        ctx.lineWidth = 0.9 / zoom;
-      } else {
-        ctx.strokeStyle = edgeBase;
-        ctx.lineWidth = 1 / zoom;
-      }
+      ctx.strokeStyle = highlighted ? (hoveredNode.color || "#0d9488") : edgeBase;
+      ctx.lineWidth = (highlighted ? 1.8 : 1) / zoom;
       ctx.stroke();
     }
 
-    // Nœuds
     for (const n of nodes) {
       const isHover = n === hoveredNode;
-      const connected = hoveredNode && edges.some((e) => (e.from === hoveredNode && e.to === n) || (e.to === hoveredNode && e.from === n));
-      const dimmed = hoveredNode && !isHover && !connected;
-
-      ctx.globalAlpha = dimmed ? 0.22 : 1;
       ctx.beginPath();
-      ctx.arc(n.x, n.y, isHover ? n.r * 1.45 : n.r, 0, Math.PI * 2);
+      ctx.arc(n.x, n.y, isHover ? n.r * 1.4 : n.r, 0, Math.PI * 2);
       ctx.fillStyle = n.color;
       ctx.fill();
 
-      if (isHover || n.type === "root") {
-        ctx.beginPath();
-        ctx.arc(n.x, n.y, n.r * 2.1, 0, Math.PI * 2);
-        ctx.fillStyle = n.color;
-        ctx.globalAlpha = dimmed ? 0.05 : 0.16;
-        ctx.fill();
-        ctx.globalAlpha = dimmed ? 0.22 : 1;
-      }
-
-      // Libellés : toujours visibles sur domaines/racine, et sur pages si zoomé ou survolé
-      if (n.type !== "page" || isHover || connected || zoom >= 1.35) {
-        ctx.font = `${n.type === "page" ? 11 : 12}px "Segoe UI", system-ui, sans-serif`;
-        ctx.fillStyle = isHover || n.type !== "page" ? textCol : mutedCol;
-        const shortLabel = n.label.length > 34 ? n.label.slice(0, 33) + "…" : n.label;
+      if (n.type !== "page" || zoom >= 1.35) {
+        ctx.font = `12px "Segoe UI Variable", system-ui, sans-serif`;
+        ctx.fillStyle = textCol;
+        const shortLabel = n.label.length > 30 ? n.label.slice(0, 29) + "…" : n.label;
         ctx.fillText(shortLabel, n.x + n.r + 5, n.y + 4);
       }
     }
 
     ctx.restore();
-    ctx.globalAlpha = 1;
 
-    // Infobulle en bas si survol d'une page
-    const info = doc.getElementById("onde-graph-info");
-    if (info) {
-      if (hoveredNode && hoveredNode.type === "page") {
-        info.textContent = `${hoveredNode.label} — ${hoveredNode.url} (${formatTime(hoveredNode.time)}) · Cliquer pour ouvrir`;
-      } else if (hoveredNode && hoveredNode.type === "domain") {
-        info.textContent = `${hoveredNode.label} (${hoveredNode.count} pages visitées)`;
+    // Infobulle flottante au survol du nœud
+    const tip = doc.getElementById("onde-graph-hover-tip");
+    if (tip) {
+      if (hoveredNode) {
+        const sx = w / 2 + panX + hoveredNode.x * zoom;
+        const sy = h / 2 + panY + hoveredNode.y * zoom;
+        tip.textContent = hoveredNode.label;
+        tip.style.left = `${Math.min(w - 220, Math.max(12, Math.round(sx + 12)))}px`;
+        tip.style.top = `${Math.max(12, Math.round(sy - 32))}px`;
+        tip.style.display = "block";
       } else {
-        info.textContent = `${nodes.length - 1} nœuds · Molette pour zoomer, glisser pour déplacer, cliquer sur une page pour l'ouvrir`;
+        tip.style.display = "none";
       }
-    }
-  }
-
-  function renderTreeView() {
-    const treeWrap = doc.getElementById("onde-graph-tree");
-    if (!treeWrap) return;
-    treeWrap.textContent = "";
-
-    const q = (searchQuery || "").trim().toLowerCase();
-    const filtered = rawEntries.filter(
-      (e) => !q || e.title.toLowerCase().includes(q) || e.url.toLowerCase().includes(q) || e.host.toLowerCase().includes(q)
-    );
-
-    if (filtered.length === 0) {
-      treeWrap.appendChild(el("div", {
-        textContent: "Aucune page trouvée dans l'historique pour cette période.",
-        style: "padding:24px;opacity:0.65;text-align:center;",
-      }));
-      return;
-    }
-
-    const byDomain = new Map();
-    for (const item of filtered) {
-      if (!byDomain.has(item.host)) byDomain.set(item.host, []);
-      byDomain.get(item.host).push(item);
-    }
-
-    for (const [host, pages] of byDomain.entries()) {
-      const details = el("details", { class: "onde-tree-group", open: "open" });
-      const summary = el("summary", { class: "onde-tree-domain" });
-      const dot = el("span", { class: "onde-tree-dot" });
-      dot.style.backgroundColor = hashColor(host);
-      summary.appendChild(dot);
-      summary.appendChild(el("span", { textContent: host }));
-      summary.appendChild(el("span", { class: "onde-tree-count", textContent: `${pages.length}` }));
-      details.appendChild(summary);
-
-      const list = el("div", { class: "onde-tree-items" });
-      for (const p of pages) {
-        const row = el("div", { class: "onde-tree-item", title: p.url });
-        row.appendChild(el("span", { class: "onde-tree-title", textContent: p.title }));
-        row.appendChild(el("span", { class: "onde-tree-time", textContent: formatTime(p.time) }));
-        row.addEventListener("click", () => openUrlInTab(p.url));
-        list.appendChild(row);
-      }
-      details.appendChild(list);
-      treeWrap.appendChild(details);
     }
   }
 
   function refreshData() {
     rawEntries = queryHistory(currentDays, 180);
     buildGraphData(rawEntries, searchQuery);
-    if (currentView === "graph") drawGraph();
-    else renderTreeView();
-  }
-
-  function switchView(view) {
-    currentView = view;
-    const canvas = doc.getElementById("onde-graph-canvas");
-    const tree = doc.getElementById("onde-graph-tree");
-    const bGraph = doc.getElementById("onde-gview-graph");
-    const bTree = doc.getElementById("onde-gview-tree");
-    if (canvas) canvas.style.display = view === "graph" ? "block" : "none";
-    if (tree) tree.style.display = view === "tree" ? "block" : "none";
-    if (bGraph) bGraph.setAttribute("data-active", view === "graph" ? "true" : "false");
-    if (bTree) bTree.setAttribute("data-active", view === "tree" ? "true" : "false");
-    if (view === "graph") drawGraph();
-    else renderTreeView();
+    drawGraph();
   }
 
   function findNodeAt(canvas, clientX, clientY) {
@@ -368,69 +239,91 @@
     const bd = el("div", { id: "onde-graph-backdrop" });
     const panel = el("div", { id: "onde-graph-panel" });
 
-    // Barre d'en-tête
     const header = el("div", { id: "onde-graph-header" });
-    header.appendChild(el("span", { textContent: "Arbre d'historique", style: "font-weight:600;font-size:14px;" }));
+    header.appendChild(el("span", { textContent: "Graphe d'historique", style: "font-weight:600;font-size:16px;" }));
 
     const search = el("input", {
       id: "onde-graph-search",
       type: "text",
-      placeholder: "Filtrer par titre ou site…",
+      placeholder: "Filtrer les nœuds par titre ou domaine…",
     });
     search.addEventListener("input", () => {
       searchQuery = search.value;
       buildGraphData(rawEntries, searchQuery);
-      if (currentView === "graph") drawGraph();
-      else renderTreeView();
+      drawGraph();
     });
 
-    const controls = el("div", { style: "display:flex;align-items:center;gap:6px;" });
+    const controls = el("div", { style: "display:flex;align-items:center;gap:8px;" });
 
-    const bGraph = el("button", { id: "onde-gview-graph", class: "onde-chip-btn", textContent: "Graphe", "data-active": "true" });
-    const bTree = el("button", { id: "onde-gview-tree", class: "onde-chip-btn", textContent: "Arbre", "data-active": "false" });
-    bGraph.addEventListener("click", () => switchView("graph"));
-    bTree.addEventListener("click", () => switchView("tree"));
+    const listBtn = el("button", { class: "onde-chip-btn", textContent: "Vue Liste (Ctrl+H)" });
+    listBtn.addEventListener("click", () => {
+      close();
+      if (win.OndeUI && win.OndeUI.openLibrary) win.OndeUI.openLibrary("history");
+    });
 
-    const rangeSelect = el("select", { id: "onde-graph-range", class: "onde-select" });
+    // Menu de période personnalisé (modèle image 8, sans <select> natif)
+    const dd = el("div", { class: "onde-dropdown" });
+    const ddBtn = el("button", { class: "onde-dropdown-btn" });
+    const ddLabel = el("span", { textContent: "7 jours" });
+    ddBtn.appendChild(ddLabel);
+    if (win.OndeIcons) ddBtn.appendChild(win.OndeIcons.svgForDoc(doc, "chevronDown", 14));
+    const ddMenu = el("div", { class: "onde-dropdown-menu" });
+
     for (const [val, label] of [["1", "24 h"], ["7", "7 jours"], ["30", "30 jours"], ["0", "Tout"]]) {
-      const opt = el("option", { value: val, textContent: label });
-      if (val === "7") opt.setAttribute("selected", "selected");
-      rangeSelect.appendChild(opt);
+      const opt = el("button", {
+        class: "onde-dropdown-opt",
+        textContent: label,
+        "data-selected": val === "7" ? "true" : "false",
+      });
+      opt.addEventListener("click", () => {
+        currentDays = parseInt(val, 10) || 0;
+        ddLabel.textContent = label;
+        for (const c of ddMenu.children) c.setAttribute("data-selected", c === opt ? "true" : "false");
+        ddMenu.removeAttribute("data-open");
+        refreshData();
+      });
+      ddMenu.appendChild(opt);
     }
-    rangeSelect.addEventListener("change", () => {
-      currentDays = parseInt(rangeSelect.value, 10) || 0;
-      refreshData();
-    });
 
-    const closeBtn = el("button", { class: "onde-chip-btn", textContent: "✕", title: "Fermer (Échap)" });
+    ddBtn.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      if (ddMenu.getAttribute("data-open") === "true") ddMenu.removeAttribute("data-open");
+      else ddMenu.setAttribute("data-open", "true");
+    });
+    dd.appendChild(ddBtn);
+    dd.appendChild(ddMenu);
+
+    const closeBtn = el("button", { class: "onde-chip-btn", title: "Fermer (Échap)" });
+    if (win.OndeIcons) closeBtn.appendChild(win.OndeIcons.svgForDoc(doc, "close", 16));
+    else closeBtn.textContent = "✕";
     closeBtn.addEventListener("click", close);
 
-    controls.appendChild(bGraph);
-    controls.appendChild(bTree);
-    controls.appendChild(rangeSelect);
+    controls.appendChild(listBtn);
+    controls.appendChild(dd);
     controls.appendChild(closeBtn);
 
     header.appendChild(search);
     header.appendChild(controls);
 
-    // Zone canvas + arbre
     const body = el("div", { id: "onde-graph-body" });
     const canvas = el("canvas", { id: "onde-graph-canvas" });
-    const tree = el("div", { id: "onde-graph-tree", style: "display:none;" });
+    const hoverTip = el("div", { id: "onde-graph-hover-tip" });
     body.appendChild(canvas);
-    body.appendChild(tree);
+    body.appendChild(hoverTip);
 
-    const footer = el("div", { id: "onde-graph-info" });
+    const footer = el("div", {
+      id: "onde-graph-info",
+      textContent: "Survolez un nœud pour lire son titre · Molette pour zoomer · Clic pour ouvrir · Clic milieu = nouvel onglet",
+    });
 
-    // Interactions canvas (zoom, pan, survol, clic)
     canvas.addEventListener("wheel", (ev) => {
       ev.preventDefault();
-      const factor = ev.deltaY < 0 ? 1.12 : 0.89;
-      zoom = Math.max(0.35, Math.min(3.5, zoom * factor));
+      zoom = Math.max(0.4, Math.min(3.4, zoom * (ev.deltaY < 0 ? 1.12 : 0.89)));
       drawGraph();
     }, { passive: false });
 
     canvas.addEventListener("mousedown", (ev) => {
+      if (ev.button !== 0) return;
       isDragging = true;
       dragMoved = false;
       lastX = ev.clientX;
@@ -438,8 +331,7 @@
     });
 
     win.addEventListener("mousemove", (ev) => {
-      const openBd = doc.getElementById("onde-graph-backdrop");
-      if (!openBd || openBd.getAttribute("data-open") !== "true") return;
+      if (!isOpen()) return;
       if (isDragging) {
         const dx = ev.clientX - lastX;
         const dy = ev.clientY - lastY;
@@ -449,7 +341,7 @@
         lastX = ev.clientX;
         lastY = ev.clientY;
         drawGraph();
-      } else if (currentView === "graph") {
+      } else {
         const hit = findNodeAt(canvas, ev.clientX, ev.clientY);
         if (hit !== hoveredNode) {
           hoveredNode = hit;
@@ -464,14 +356,17 @@
     canvas.addEventListener("click", (ev) => {
       if (dragMoved) return;
       const hit = findNodeAt(canvas, ev.clientX, ev.clientY);
-      if (hit && hit.type === "page" && hit.url) {
-        openUrlInTab(hit.url);
-      }
+      if (hit && hit.type === "page" && hit.url) openUrlInTab(hit.url, false);
     });
 
-    bd.addEventListener("click", (ev) => {
-      if (ev.target === bd) close();
+    canvas.addEventListener("auxclick", (ev) => {
+      if (ev.button !== 1) return;
+      const hit = findNodeAt(canvas, ev.clientX, ev.clientY);
+      if (hit && hit.type === "page" && hit.url) openUrlInTab(hit.url, true);
     });
+
+    doc.addEventListener("click", () => ddMenu.removeAttribute("data-open"));
+    bd.addEventListener("click", (ev) => { if (ev.target === bd) close(); });
 
     panel.appendChild(header);
     panel.appendChild(body);
@@ -489,14 +384,11 @@
     const bd = doc.getElementById("onde-graph-backdrop");
     if (bd) bd.setAttribute("data-open", "true");
     refreshData();
-    const search = doc.getElementById("onde-graph-search");
-    if (search) search.focus();
   }
 
   function close() {
     const bd = doc.getElementById("onde-graph-backdrop");
     if (bd) bd.removeAttribute("data-open");
-    if (animFrame) { win.cancelAnimationFrame(animFrame); animFrame = null; }
   }
 
   function isOpen() {
