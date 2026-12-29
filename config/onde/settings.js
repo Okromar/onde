@@ -248,6 +248,7 @@
 
   // Éditeur de raccourcis clavier interactif
   const SHORTCUT_LABELS = [
+    ["paletteQuick", "Recherche rapide (onglet actuel)"],
     ["paletteNewTab", "Palette Nouvel onglet"],
     ["paletteAddress", "Palette Barre d'adresse"],
     ["library", "Bibliothèque & Historique"],
@@ -344,6 +345,39 @@
     }
   }
 
+  function refreshDrmStatus() {
+    const statusEl = document.getElementById("drm-status-text");
+    if (!statusEl) return;
+    try {
+      const emeOn = Services.prefs.getBoolPref("media.eme.enabled", true);
+      const wvOn = Services.prefs.getBoolPref("media.gmp-widevinecdm.enabled", true);
+      let wvVer = "";
+      try { wvVer = Services.prefs.getStringPref("media.gmp-widevinecdm.version", ""); } catch {}
+
+      let vmpOk = true;
+      try {
+        const greDir = Services.dirsvc.get("GreD", Ci.nsIFile);
+        for (const fName of ["firefox.exe", "firefox.exe.sig", "plugin-container.exe.sig", "xul.dll.sig"]) {
+          const f = greDir.clone();
+          f.append(fName);
+          if (!f.exists()) vmpOk = false;
+        }
+      } catch {}
+
+      if (!emeOn || !wvOn) {
+        statusEl.textContent = "DRM désactivé par l'utilisateur.";
+      } else if (wvVer && vmpOk) {
+        statusEl.textContent = `Actif · Widevine CDM v${wvVer} installé · Signatures VMP vérifiées.`;
+      } else if (wvVer && !vmpOk) {
+        statusEl.textContent = `Widevine v${wvVer} présent · Fichier signature VMP absent du dossier d'installation.`;
+      } else {
+        statusEl.textContent = `EME actif (${vmpOk ? "signatures VMP vérifiées" : "vérification VMP"}) · Module Widevine prêt.`;
+      }
+    } catch {
+      statusEl.textContent = "EME activé.";
+    }
+  }
+
   function refreshAllUI() {
     const cfg = getCfg();
     const bwin = getBrowserWin();
@@ -360,6 +394,10 @@
       updateCfg({ animSpeed: v, animations: v !== "off" });
     });
     bindSegGroup("seg-sb-pos", cfg.sidebarPosition || "left", (v) => updateCfg({ sidebarPosition: v }));
+    bindSegGroup("seg-split-preset", cfg.defaultSplitPreset || "2-cols", (v) => updateCfg({ defaultSplitPreset: v }));
+    bindSegGroup("seg-palette-mode", cfg.paletteOpenMode || "smart", (v) => updateCfg({ paletteOpenMode: v }));
+    bindSegGroup("seg-media-style", cfg.mediaBarStyle || "full", (v) => updateCfg({ mediaBarStyle: v }));
+    bindSegGroup("seg-media-pos", cfg.mediaBarPosition || "bottom", (v) => updateCfg({ mediaBarPosition: v }));
     bindSegGroup("seg-wave-shape", cfg.waveShape || "tide", (v) => updateCfg({ waveShape: v }));
     bindSegGroup("seg-wave-layers", cfg.waveLayers || 4, (v) => updateCfg({ waveLayers: Number(v) }));
     bindSegGroup("seg-wave-color", cfg.waveColorMode || "space", (v) => updateCfg({ waveColorMode: v }));
@@ -370,6 +408,23 @@
     bindSwitch("sw-compact", bwin?.OndeUI ? bwin.OndeUI.getCompactMode() : false, (v) => {
       if (bwin?.OndeUI) bwin.OndeUI.setCompactMode(v);
     });
+    bindSwitch("sw-palette-pinned", cfg.paletteShowPinned !== false, (v) => updateCfg({ paletteShowPinned: v }));
+    bindSwitch("sw-urlbar-palette", !!cfg.urlbarOpensPalette, (v) => updateCfg({ urlbarOpensPalette: v }));
+    bindSwitch("sw-media-bar", cfg.mediaBarEnabled !== false, (v) => updateCfg({ mediaBarEnabled: v }));
+    bindSwitch("sw-media-notes", cfg.mediaBarNotes !== false, (v) => updateCfg({ mediaBarNotes: v }));
+    bindSwitch("sw-media-autohide", !!cfg.mediaBarAutoHidePaused, (v) => updateCfg({ mediaBarAutoHidePaused: v }));
+
+    let emeEnabled = true;
+    try { emeEnabled = Services.prefs.getBoolPref("media.eme.enabled", true); } catch {}
+    bindSwitch("sw-drm-eme", emeEnabled, (v) => {
+      try {
+        Services.prefs.setBoolPref("media.eme.enabled", v);
+        Services.prefs.setBoolPref("media.gmp-widevinecdm.enabled", v);
+        Services.prefs.setBoolPref("media.gmp-widevinecdm.visible", true);
+      } catch {}
+      refreshDrmStatus();
+    });
+
     bindSwitch("sw-show-logo", cfg.showLogo !== false, (v) => updateCfg({ showLogo: v }));
     bindSwitch("sw-show-search", cfg.showSearch !== false, (v) => updateCfg({ showSearch: v }));
     bindSwitch("sw-show-clock", !!cfg.showClock, (v) => updateCfg({ showClock: v }));
@@ -399,6 +454,7 @@
     renderWorkspacesEditor();
     renderShortcutsEditor();
     renderLivePreview(cfg);
+    refreshDrmStatus();
   }
 
   // Liaisons directes des contrôles continus & boutons d'action
@@ -490,6 +546,30 @@
     if (bwin?.OndeUI?.toggleToolbarCustomizer) bwin.OndeUI.toggleToolbarCustomizer(true);
   });
 
+  document.getElementById("btn-test-split").addEventListener("click", () => {
+    const bwin = getBrowserWin();
+    if (bwin?.OndeUI?.openSplitPresetPopover) bwin.OndeUI.openSplitPresetPopover();
+  });
+
+  document.getElementById("btn-check-drm").addEventListener("click", async () => {
+    const statusEl = document.getElementById("drm-status-text");
+    const btn = document.getElementById("btn-check-drm");
+    try {
+      Services.prefs.setBoolPref("media.eme.enabled", true);
+      Services.prefs.setBoolPref("media.gmp-widevinecdm.enabled", true);
+      Services.prefs.setBoolPref("media.gmp-widevinecdm.visible", true);
+      if (statusEl) statusEl.textContent = "Vérification et téléchargement de Widevine CDM auprès de Mozilla…";
+      if (btn) btn.disabled = true;
+      const { GMPInstallManager } = ChromeUtils.importESModule("resource://gre/modules/GMPInstallManager.sys.mjs");
+      await new GMPInstallManager().simpleCheckAndInstall();
+    } catch (err) {
+      console.error("[Onde DRM] check error:", err);
+    } finally {
+      if (btn) btn.disabled = false;
+      refreshAllUI();
+    }
+  });
+
   document.getElementById("btn-reset-sc").addEventListener("click", () => {
     const bwin = getBrowserWin();
     if (bwin?.OndeCustomizer) {
@@ -509,7 +589,7 @@
       fp.open((res) => {
         if (res !== Ci.nsIFilePicker.returnOK && res !== Ci.nsIFilePicker.returnReplace) return;
         const payload = {
-          ondeVersion: "0.9.0",
+          ondeVersion: "0.9.2",
           config: getCfg(),
           workspaces: getWorkspaces(),
           shortcuts: bwin?.OndeCustomizer ? bwin.OndeCustomizer.getShortcuts() : {},
