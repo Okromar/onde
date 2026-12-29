@@ -191,6 +191,7 @@
     }
     const isDark = theme === "dark";
     document.documentElement.setAttribute("data-theme", theme);
+    document.documentElement.setAttribute("data-animate-waves", cfg.animateWaves ? "true" : "false");
 
     const baseHex = cfg.accentOverride || wsColor;
     const spaceOk = Icons ? Icons.hexToOklchHue(baseHex) : { h: 185, cScale: 1 };

@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bienvenue — Onde</title>
+  <link rel="stylesheet" href="chrome://onde/content/welcome.css" />
+</head>
+<body>
+  <!-- Vagues de fond : générées par welcome.js selon la forme et le nombre de couches choisis -->
+  <div id="wv-waves" aria-hidden="true"></div>
+
+  <main id="wv-shell" role="dialog" aria-labelledby="wv-title-1">
+    <header id="wv-head">
+      <div id="wv-brand">
+        <span id="wv-brand-mark"></span>
+        <span>Onde</span>
+      </div>
+      <nav id="wv-dots" aria-label="Progression">
+        <button type="button" class="wv-dot" data-step="0" aria-label="Étape 1 : Bienvenue"></button>
+        <button type="button" class="wv-dot" data-step="1" aria-label="Étape 2 : Ambiance"></button>
+        <button type="button" class="wv-dot" data-step="2" aria-label="Étape 3 : Disposition"></button>
+        <button type="button" class="wv-dot" data-step="3" aria-label="Étape 4 : Accueil"></button>
+        <button type="button" class="wv-dot" data-step="4" aria-label="Étape 5 : Espaces"></button>
+      </nav>
+      <button type="button" id="wv-skip" class="wv-btn wv-btn-ghost">Passer</button>
+    </header>
+
+    <div id="wv-stage">
+      <!-- 1. Bienvenue -->
+      <section class="wv-step" data-step="0">
+        <div id="wv-hero">
+          <svg id="wv-logo" viewBox="0 0 120 120" aria-hidden="true">
+            <circle class="wv-logo-ring" cx="60" cy="60" r="52" />
+            <path class="wv-logo-wave wv-logo-wave-1" d="M24 50c6-6 12-6 18 0s12 6 18 0 12-6 18 0 12 6 18 0" />
+            <path class="wv-logo-wave wv-logo-wave-2" d="M24 70c6-6 12-6 18 0s12 6 18 0 12-6 18 0 12 6 18 0" />
+          </svg>
+          <h1 id="wv-title-1" class="wv-hero-title">Bienvenue dans Onde</h1>
+          <p class="wv-lead">Un navigateur calme, comme l'eau. Prenez une minute pour le régler à votre goût : chaque choix s'applique en direct.</p>
+          <div class="wv-hero-actions">
+            <button type="button" id="wv-start" class="wv-btn wv-btn-primary">Commencer</button>
+            <button type="button" id="wv-quick" class="wv-btn wv-btn-ghost">Garder les réglages par défaut</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Ambiance & couleur -->
+      <section class="wv-step" data-step="1">
+        <h2 class="wv-title">Ambiance et couleur</h2>
+        <p class="wv-sub">La couleur choisie teinte tout le navigateur : barre latérale, boutons et page d'accueil.</p>
+
+        <div class="wv-field">
+          <span class="wv-label">Mode</span>
+          <div class="wv-cards" id="seg-theme">
+            <button type="button" class="wv-card" data-val="light">
+              <span class="wv-card-art wv-art-light"></span>
+              <span class="wv-card-name">Brume d'Aube</span>
+              <span class="wv-card-hint">Clair</span>
+            </button>
+            <button type="button" class="wv-card" data-val="dark">
+              <span class="wv-card-art wv-art-dark"></span>
+              <span class="wv-card-name">Marée de Nuit</span>
+              <span class="wv-card-hint">Sombre</span>
+            </button>
+            <button type="button" class="wv-card" data-val="auto">
+              <span class="wv-card-art wv-art-auto"></span>
+              <span class="wv-card-name">Automatique</span>
+              <span class="wv-card-hint">Suit Windows</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="wv-field">
+          <span class="wv-label">Couleur</span>
+          <div class="wv-swatches" id="wv-swatches">
+            <button type="button" class="wv-swatch" data-color="#0d9488" data-name="Céladon" style="--sw:#0d9488"><span>Céladon</span></button>
+            <button type="button" class="wv-swatch" data-color="#2563eb" data-name="Océan" style="--sw:#2563eb"><span>Océan</span></button>
+            <button type="button" class="wv-swatch" data-color="#7c3aed" data-name="Iris" style="--sw:#7c3aed"><span>Iris</span></button>
+            <button type="button" class="wv-swatch" data-color="#5f8f6b" data-name="Sauge" style="--sw:#5f8f6b"><span>Sauge</span></button>
+            <button type="button" class="wv-swatch" data-color="#e2725b" data-name="Corail" style="--sw:#e2725b"><span>Corail</span></button>
+            <button type="button" class="wv-swatch" data-color="#a8826a" data-name="Pierre chaude" style="--sw:#a8826a"><span>Pierre chaude</span></button>
+            <label class="wv-swatch wv-swatch-custom" id="wv-custom-swatch" title="Couleur personnalisée">
+              <input type="color" id="wv-color-input" value="#0d9488" />
+              <span>Autre…</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="wv-field wv-field-row">
+          <label class="wv-label" for="wv-space-name">Nom de votre espace principal</label>
+          <input type="text" id="wv-space-name" class="wv-input" maxlength="24" placeholder="Céladon" />
+        </div>
+      </section>
+
+      <!-- 3. Disposition & style -->
+      <section class="wv-step" data-step="2">
+        <h2 class="wv-title">Disposition et style</h2>
+        <p class="wv-sub">Où placer les onglets, et à quoi ils ressemblent.</p>
+
+        <div class="wv-grid">
+          <div class="wv-field">
+            <span class="wv-label">Barre latérale</span>
+            <div class="wv-seg" id="seg-side">
+              <button type="button" class="wv-seg-btn" data-val="left">À gauche</button>
+              <button type="button" class="wv-seg-btn" data-val="right">À droite</button>
+            </div>
+          </div>
+          <div class="wv-field">
+            <span class="wv-label">Densité</span>
+            <div class="wv-seg" id="seg-density">
+              <button type="button" class="wv-seg-btn" data-val="compact">Compacte</button>
+              <button type="button" class="wv-seg-btn" data-val="normal">Normale</button>
+              <button type="button" class="wv-seg-btn" data-val="airy">Aérée</button>
+            </div>
+          </div>
+          <div class="wv-field">
+            <span class="wv-label">Style des onglets</span>
+            <div class="wv-seg" id="seg-tabstyle">
+              <button type="button" class="wv-seg-btn" data-val="pebble">Galet</button>
+              <button type="button" class="wv-seg-btn" data-val="pill">Pilule</button>
+              <button type="button" class="wv-seg-btn" data-val="accent-bar">Ligne d'accent</button>
+              <button type="button" class="wv-seg-btn" data-val="minimal">Minimal</button>
+            </div>
+          </div>
+          <div class="wv-field">
+            <span class="wv-label">Barre d'adresse</span>
+            <div class="wv-seg" id="seg-urlbar">
+              <button type="button" class="wv-seg-btn" data-val="pill">Galet</button>
+              <button type="button" class="wv-seg-btn" data-val="soft">Arrondi doux</button>
+              <button type="button" class="wv-seg-btn" data-val="flat">Minimal plat</button>
+            </div>
+          </div>
+          <div class="wv-field">
+            <span class="wv-label">Animations</span>
+            <div class="wv-seg" id="seg-anim">
+              <button type="button" class="wv-seg-btn" data-val="normal">Fluides</button>
+              <button type="button" class="wv-seg-btn" data-val="fast">Rapides</button>
+              <button type="button" class="wv-seg-btn" data-val="off">Désactivées</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="wv-toggle-row">
+          <div>
+            <span class="wv-toggle-name">Mode compact</span>
+            <span class="wv-toggle-hint">La barre latérale se cache et revient quand la souris touche le bord.</span>
+          </div>
+          <button type="button" id="sw-compact" class="wv-switch" role="switch" aria-checked="false" aria-label="Mode compact"></button>
+        </div>
+
+        <!-- Mini aperçu de la fenêtre -->
+        <div id="wv-preview" aria-hidden="true">
+          <div class="pv-side">
+            <span class="pv-tab pv-tab-active"></span>
+            <span class="pv-tab"></span>
+            <span class="pv-tab"></span>
+          </div>
+          <div class="pv-main">
+            <span class="pv-url"></span>
+            <span class="pv-page"></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. Page d'accueil & moteur -->
+      <section class="wv-step" data-step="3">
+        <h2 class="wv-title">Page d'accueil et recherche</h2>
+        <p class="wv-sub">Les vagues derrière cette fenêtre montrent votre future page d'accueil.</p>
+
+        <div class="wv-grid">
+          <div class="wv-field">
+            <span class="wv-label">Forme des vagues</span>
+            <div class="wv-seg" id="seg-wave-shape">
+              <button type="button" class="wv-seg-btn" data-val="tide">Marée croisée</button>
+              <button type="button" class="wv-seg-btn" data-val="crest">Crête</button>
+              <button type="button" class="wv-seg-btn" data-val="swell">Houle</button>
+            </div>
+          </div>
+          <div class="wv-field">
+            <span class="wv-label">Couches</span>
+            <div class="wv-seg" id="seg-wave-layers">
+              <button type="button" class="wv-seg-btn" data-val="3">3</button>
+              <button type="button" class="wv-seg-btn" data-val="4">4</button>
+              <button type="button" class="wv-seg-btn" data-val="5">5</button>
+              <button type="button" class="wv-seg-btn" data-val="6">6</button>
+            </div>
+          </div>
+          <div class="wv-field wv-field-wide">
+            <span class="wv-label">Moteur de recherche</span>
+            <div class="wv-seg" id="seg-engine">
+              <button type="button" class="wv-seg-btn" data-val="google">Google</button>
+              <button type="button" class="wv-seg-btn" data-val="ddg">DuckDuckGo</button>
+              <button type="button" class="wv-seg-btn" data-val="qwant">Qwant</button>
+              <button type="button" class="wv-seg-btn" data-val="wiki">Wikipédia</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="wv-toggles">
+          <div class="wv-toggle-row">
+            <span class="wv-toggle-name">Vagues animées</span>
+            <button type="button" id="sw-anim-waves" class="wv-switch" role="switch" aria-checked="false" aria-label="Vagues animées"></button>
+          </div>
+          <div class="wv-toggle-row">
+            <span class="wv-toggle-name">Horloge</span>
+            <button type="button" id="sw-clock" class="wv-switch" role="switch" aria-checked="false" aria-label="Horloge"></button>
+          </div>
+          <div class="wv-toggle-row">
+            <span class="wv-toggle-name">Logo Onde</span>
+            <button type="button" id="sw-logo" class="wv-switch" role="switch" aria-checked="true" aria-label="Logo Onde"></button>
+          </div>
+          <div class="wv-toggle-row">
+            <span class="wv-toggle-name">Champ de recherche</span>
+            <button type="button" id="sw-search" class="wv-switch" role="switch" aria-checked="true" aria-label="Champ de recherche"></button>
+          </div>
+          <div class="wv-toggle-row">
+            <span class="wv-toggle-name">Raccourcis</span>
+            <button type="button" id="sw-shortcuts" class="wv-switch" role="switch" aria-checked="true" aria-label="Raccourcis"></button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. Espaces & c'est prêt -->
+      <section class="wv-step" data-step="4">
+        <h2 class="wv-title">Vos premiers espaces</h2>
+        <p class="wv-sub">Un espace regroupe des onglets, avec sa propre couleur. Choisissez ceux à créer en plus du vôtre (modifiables plus tard).</p>
+
+        <div class="wv-spaces" id="wv-spaces">
+          <button type="button" class="wv-space" data-name="Travail" data-color="#2563eb" data-icon="folder" aria-pressed="false" style="--sw:#2563eb">
+            <span class="wv-space-dot"></span><span class="wv-space-name">Travail</span><span class="wv-space-check"></span>
+          </button>
+          <button type="button" class="wv-space" data-name="Études" data-color="#7c3aed" data-icon="library" aria-pressed="false" style="--sw:#7c3aed">
+            <span class="wv-space-dot"></span><span class="wv-space-name">Études</span><span class="wv-space-check"></span>
+          </button>
+          <button type="button" class="wv-space" data-name="Loisirs" data-color="#e2725b" data-icon="compass" aria-pressed="false" style="--sw:#e2725b">
+            <span class="wv-space-dot"></span><span class="wv-space-name">Loisirs</span><span class="wv-space-check"></span>
+          </button>
+          <button type="button" class="wv-space" data-name="Création" data-color="#5f8f6b" data-icon="droplet" aria-pressed="false" style="--sw:#5f8f6b">
+            <span class="wv-space-dot"></span><span class="wv-space-name">Création</span><span class="wv-space-check"></span>
+          </button>
+        </div>
+
+        <div class="wv-import">
+          <div>
+            <span class="wv-toggle-name">Vous venez d'un autre navigateur ?</span>
+            <span class="wv-toggle-hint">Récupérez vos favoris, mots de passe et historique depuis Chrome, Edge ou Firefox.</span>
+          </div>
+          <button type="button" id="wv-import-btn" class="wv-btn wv-btn-soft">Importer…</button>
+        </div>
+
+        <div id="wv-summary" aria-live="polite"></div>
+      </section>
+    </div>
+
+    <footer id="wv-foot">
+      <button type="button" id="wv-back" class="wv-btn wv-btn-ghost">Retour</button>
+      <span id="wv-step-label"></span>
+      <button type="button" id="wv-next" class="wv-btn wv-btn-primary">Suivant</button>
+    </footer>
+  </main>
+
+  <script src="chrome://onde/content/onde-icons.js"></script>
+  <script src="chrome://onde/content/welcome.js"></script>
+</body>
+</html>

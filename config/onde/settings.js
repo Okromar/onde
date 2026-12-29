@@ -311,21 +311,62 @@
     }
   }
 
+  const AMBIENCE_PRESETS = [
+    { name: "Brume d'Aube", color: "#0d9488", patch: { themeMode: "light", waveShape: "tide", waveLayers: 4, tabStyle: "pebble", urlbarStyle: "pill", cornerRadius: 20, frameMargin: 8, chromeGradient: false } },
+    { name: "Marée de Nuit", color: "#0284c7", patch: { themeMode: "dark", waveShape: "tide", waveLayers: 5, tabStyle: "pebble", urlbarStyle: "pill", cornerRadius: 20, frameMargin: 8, chromeGradient: false } },
+    { name: "Abysse Pélagique", color: "#2563eb", patch: { themeMode: "dark", waveShape: "crest", waveLayers: 5, tabStyle: "accent-bar", urlbarStyle: "soft", cornerRadius: 12, frameMargin: 4, chromeGradient: true } },
+    { name: "Estuaire Minéral", color: "#78716c", patch: { themeMode: "light", waveShape: "crest", waveLayers: 6, tabStyle: "pebble", urlbarStyle: "soft", cornerRadius: 16, frameMargin: 8, chromeGradient: false } },
+    { name: "Iris d'Eau", color: "#6366f1", patch: { themeMode: "dark", waveShape: "swell", waveLayers: 4, tabStyle: "pill", urlbarStyle: "pill", cornerRadius: 22, frameMargin: 8, chromeGradient: true } },
+    { name: "Lagon Corail", color: "#e11d48", patch: { themeMode: "light", waveShape: "swell", waveLayers: 4, tabStyle: "pill", urlbarStyle: "pill", cornerRadius: 20, frameMargin: 8, chromeGradient: false } },
+    { name: "Forêt Boréale", color: "#059669", patch: { themeMode: "dark", waveShape: "tide", waveLayers: 5, tabStyle: "accent-bar", urlbarStyle: "flat", cornerRadius: 16, frameMargin: 8, chromeGradient: false } },
+  ];
+
+  function renderPresets() {
+    const grid = document.getElementById("presets-grid");
+    if (!grid || grid.childElementCount > 0) return;
+    for (const p of AMBIENCE_PRESETS) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "preset-chip";
+      const dot = document.createElement("span");
+      dot.className = "preset-dot";
+      dot.style.backgroundColor = p.color;
+      const lbl = document.createElement("span");
+      lbl.textContent = p.name;
+      b.appendChild(dot);
+      b.appendChild(lbl);
+      b.addEventListener("click", () => {
+        const bwin = getBrowserWin();
+        if (bwin?.OndeUI) bwin.OndeUI.updateActiveWorkspace({ color: p.color });
+        updateCfg(Object.assign({ accentOverride: "" }, p.patch));
+      });
+      grid.appendChild(b);
+    }
+  }
+
   function refreshAllUI() {
     const cfg = getCfg();
     const bwin = getBrowserWin();
 
+    renderPresets();
+
     bindSegGroup("seg-theme", cfg.themeMode || "light", (v) => updateCfg({ themeMode: v }));
     bindSegGroup("seg-font", cfg.fontFamily || "system", (v) => updateCfg({ fontFamily: v }));
     bindSegGroup("seg-density", cfg.density || "normal", (v) => updateCfg({ density: v }));
+    bindSegGroup("seg-tab-style", cfg.tabStyle || "pebble", (v) => updateCfg({ tabStyle: v }));
+    bindSegGroup("seg-urlbar-style", cfg.urlbarStyle || "pill", (v) => updateCfg({ urlbarStyle: v }));
     bindSegGroup("seg-margin", cfg.frameMargin || 8, (v) => updateCfg({ frameMargin: Number(v) }));
+    bindSegGroup("seg-anim-speed", cfg.animations === false ? "off" : (cfg.animSpeed || "normal"), (v) => {
+      updateCfg({ animSpeed: v, animations: v !== "off" });
+    });
     bindSegGroup("seg-sb-pos", cfg.sidebarPosition || "left", (v) => updateCfg({ sidebarPosition: v }));
     bindSegGroup("seg-wave-shape", cfg.waveShape || "tide", (v) => updateCfg({ waveShape: v }));
     bindSegGroup("seg-wave-layers", cfg.waveLayers || 4, (v) => updateCfg({ waveLayers: Number(v) }));
     bindSegGroup("seg-wave-color", cfg.waveColorMode || "space", (v) => updateCfg({ waveColorMode: v }));
     bindSegGroup("seg-engine", cfg.defaultEngine || "google", (v) => updateCfg({ defaultEngine: v }));
 
-    bindSwitch("sw-anim", cfg.animations !== false, (v) => updateCfg({ animations: v }));
+    bindSwitch("sw-chrome-grad", !!cfg.chromeGradient, (v) => updateCfg({ chromeGradient: v }));
+    bindSwitch("sw-anim-waves", !!cfg.animateWaves, (v) => updateCfg({ animateWaves: v }));
     bindSwitch("sw-compact", bwin?.OndeUI ? bwin.OndeUI.getCompactMode() : false, (v) => {
       if (bwin?.OndeUI) bwin.OndeUI.setCompactMode(v);
     });
@@ -342,6 +383,14 @@
     const rngW = document.getElementById("rng-sb-width");
     rngW.value = String(cfg.sidebarWidth || 240);
     document.getElementById("val-sb-width").textContent = `${rngW.value} px`;
+
+    const rngFs = document.getElementById("rng-fontsize");
+    rngFs.value = String(cfg.fontSize || 13);
+    document.getElementById("val-fontsize").textContent = `${rngFs.value} px`;
+
+    const rngAlpha = document.getElementById("rng-sb-alpha");
+    rngAlpha.value = String(cfg.sidebarOpacity || 100);
+    document.getElementById("val-sb-alpha").textContent = `${rngAlpha.value} %`;
 
     document.getElementById("in-accent-override").value = cfg.accentOverride || "#0d9488";
     document.getElementById("in-wave-custom").value = cfg.waveCustomColor || "#0d9488";
@@ -363,6 +412,18 @@
     const n = parseInt(ev.target.value, 10) || 240;
     document.getElementById("val-sb-width").textContent = `${n} px`;
     updateCfg({ sidebarWidth: n });
+  });
+
+  document.getElementById("rng-fontsize").addEventListener("input", (ev) => {
+    const n = parseInt(ev.target.value, 10) || 13;
+    document.getElementById("val-fontsize").textContent = `${n} px`;
+    updateCfg({ fontSize: n });
+  });
+
+  document.getElementById("rng-sb-alpha").addEventListener("input", (ev) => {
+    const n = parseInt(ev.target.value, 10) || 100;
+    document.getElementById("val-sb-alpha").textContent = `${n} %`;
+    updateCfg({ sidebarOpacity: n });
   });
 
   document.getElementById("in-accent-override").addEventListener("input", (ev) => {
@@ -409,6 +470,9 @@
     refreshAllUI();
   });
 
+  document.getElementById("btn-replay-welcome").addEventListener("click", () => {
+    window.location.href = "chrome://onde/content/welcome.html";
+  });
   document.getElementById("btn-open-spaces-board").addEventListener("click", () => {
     window.location.href = "chrome://onde/content/library.html#spaces";
   });
