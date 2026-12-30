@@ -40,15 +40,22 @@ def rename_executable(app_dir: Path) -> Path:
     ff_exe = app_dir / "firefox.exe"
     onde_exe = app_dir / "onde.exe"
     if ff_exe.exists():
-        # Copy (do NOT delete) firefox.exe -> onde.exe:
-        # Widevine CDM's VMP check in GMPChild::MakeCDMHostVerificationPaths verifies
-        # untouched firefox.exe + firefox.exe.sig, plugin-container.exe.sig, and xul.dll.sig.
+        # Copy (do NOT delete and do NOT modify PE bytes with rcedit):
+        # 1) Keeps Mozilla Corporation's Authenticode digital signature 100% VALID on onde.exe
+        #    so antivirus suites (Bitdefender, Windows Defender, SmartScreen) never flag a
+        #    corrupted-signature PUA false-positive.
+        # 2) Keeps Widevine VMP host verification intact on both firefox.exe and onde.exe.
         shutil.copy2(ff_exe, onde_exe)
-        print("[rebrand] Copied firefox.exe -> onde.exe (preserved intact firefox.exe for Widevine VMP)")
+        print("[rebrand] Copied untouched signed firefox.exe -> onde.exe (Authenticode & VMP preserved)")
     elif not onde_exe.exists():
         raise FileNotFoundError(f"Neither firefox.exe nor onde.exe found in {app_dir}")
 
-    for sig_name in ("firefox.exe.sig", "plugin-container.exe.sig", "xul.dll.sig"):
+    ff_sig = app_dir / "firefox.exe.sig"
+    onde_sig = app_dir / "onde.exe.sig"
+    if ff_sig.exists():
+        shutil.copy2(ff_sig, onde_sig)
+
+    for sig_name in ("firefox.exe.sig", "onde.exe.sig", "plugin-container.exe.sig", "xul.dll.sig"):
         sig_p = app_dir / sig_name
         print(f"[rebrand] Widevine VMP signature {sig_name}: {'OK' if sig_p.exists() else 'MISSING'}")
 
@@ -123,10 +130,15 @@ def replace_visual_elements_and_icons(app_dir: Path) -> None:
                 shutil.copy2(src, dst)
                 print(f"[rebrand] Replaced browser/VisualElements/{target_name}")
 
+    # Install standalone onde.ico in app root (used by shortcuts, Windows Uninstall & default browser icons)
+    shutil.copy2(BRANDING_DIR / "onde.ico", app_dir / "onde.ico")
+    print("[rebrand] Installed onde.ico in app root")
+
     icon_dir = app_dir / "browser" / "chrome" / "icons" / "default"
     icon_dir.mkdir(parents=True, exist_ok=True)
     shutil.copy2(BRANDING_DIR / "onde.ico", icon_dir / "default.ico")
-    print("[rebrand] Installed browser/chrome/icons/default/default.ico")
+    shutil.copy2(BRANDING_DIR / "onde.ico", icon_dir / "main-window.ico")
+    print("[rebrand] Installed browser/chrome/icons/default/default.ico & main-window.ico")
 
 
 def patch_brand_ftl(path: Path) -> None:
@@ -302,35 +314,11 @@ def install_config_files(app_dir: Path) -> None:
     (app_dir / "browser" / ".purgecaches").touch()
 
 
-def patch_exe_resources(onde_exe: Path, rcedit: str, version: str) -> None:
-    ico = BRANDING_DIR / "onde.ico"
-    cmd = [
-        rcedit,
-        str(onde_exe),
-        "--set-icon", str(ico),
-        "--set-file-version", version,
-        "--set-product-version", version,
-        "--set-version-string", "ProductName", "Onde",
-        "--set-version-string", "FileDescription", "Onde",
-        "--set-version-string", "CompanyName", "Onde",
-        "--set-version-string", "InternalName", "Onde",
-        "--set-version-string", "OriginalFilename", "onde.exe",
-        "--set-version-string", "LegalCopyright", "Onde Browser (Mozilla Gecko / MPL-2.0)",
-    ]
-    res = subprocess.run(cmd, capture_output=True, text=True)
-    if res.returncode != 0:
-        print(f"[rebrand] rcedit stdout: {res.stdout}")
-        print(f"[rebrand] rcedit stderr: {res.stderr}")
-        raise RuntimeError(f"rcedit failed with exit code {res.returncode}")
-    print(f"[rebrand] Patched PE resources on {onde_exe.name}")
-
-
 def main():
     parser = argparse.ArgumentParser(description="Rebrand Firefox Windows x64 into Onde")
     parser.add_argument("--app-dir", required=True, help="Path to extracted Firefox core directory")
-    parser.add_argument("--version", default="0.1.0.0", help="Onde version (4-part numeric for PE header)")
+    parser.add_argument("--version", default="0.9.3.0", help="Onde version")
     parser.add_argument("--seven-zip", default="7z", help="Path to 7z executable")
-    parser.add_argument("--rcedit", default="", help="Optional path to rcedit-x64.exe")
     args = parser.parse_args()
 
     app_dir = Path(args.app_dir).resolve()
@@ -338,16 +326,13 @@ def main():
         raise FileNotFoundError(f"App directory does not exist: {app_dir}")
 
     remove_mozilla_helpers(app_dir)
-    onde_exe = rename_executable(app_dir)
+    rename_executable(app_dir)
     patch_application_ini(app_dir)
     replace_visual_elements_and_icons(app_dir)
     patch_omni_ja(app_dir / "browser" / "omni.ja", args.seven_zip)
     install_config_files(app_dir)
 
-    if args.rcedit:
-        patch_exe_resources(onde_exe, args.rcedit, args.version)
-
-    print("[rebrand] Done!")
+    print("[rebrand] Done (Authenticode & Widevine VMP signatures preserved)!")
 
 
 if __name__ == "__main__":

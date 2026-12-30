@@ -8,9 +8,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version d'Onde (ex: 0.9.2)"
+        description: "Version d'Onde (ex: 0.9.3)"
         required: false
-        default: "0.9.2"
+        default: "0.9.3"
 
 permissions:
   contents: write
@@ -20,7 +20,7 @@ jobs:
   build-windows:
     runs-on: windows-latest
     env:
-      ONDE_VERSION: ${{ github.event.inputs.version || '0.9.2' }}
+      ONDE_VERSION: ${{ github.event.inputs.version || '0.9.3' }}
       PYTHONUTF8: "1"
 
     steps:
@@ -48,19 +48,13 @@ jobs:
           }
           Move-Item -Path build/firefox-extracted/core -Destination build/onde-app
 
-      - name: Download rcedit
-        shell: pwsh
-        run: |
-          curl.exe -fL --retry 3 "https://github.com/electron/rcedit/releases/download/v2.0.0/rcedit-x64.exe" -o build/rcedit-x64.exe
-
-      - name: Rebrand Firefox into Onde
+      - name: Rebrand Firefox into Onde (preserving Authenticode & Widevine VMP signatures)
         shell: pwsh
         run: |
           python scripts/rebrand_firefox.py `
             --app-dir build/onde-app `
             --version "$env:ONDE_VERSION.0" `
-            --seven-zip 7z `
-            --rcedit build/rcedit-x64.exe 2>&1 | Tee-Object -FilePath build/ci.log
+            --seven-zip 7z 2>&1 | Tee-Object -FilePath build/ci.log
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - name: Build Onde-Setup.exe with Inno Setup
@@ -77,7 +71,7 @@ jobs:
           }
           Get-Item dist\Onde-Setup.exe | Select-Object Name, Length
 
-      - name: Smoke test installer, shortcuts, uninstall entry, and Gecko launch
+      - name: Smoke test installer, Authenticode signature, shortcuts, uninstall entry, and Gecko launch
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
@@ -89,11 +83,11 @@ jobs:
             $installDir = Join-Path $env:LOCALAPPDATA "Programs\Onde"
             $ondeExe = Join-Path $installDir "onde.exe"
             if (-not (Test-Path $ondeExe)) { throw "onde.exe not found at $ondeExe" }
-            foreach ($vmpFile in @("firefox.exe", "firefox.exe.sig", "plugin-container.exe", "plugin-container.exe.sig", "xul.dll", "xul.dll.sig")) {
+            foreach ($vmpFile in @("onde.ico", "onde.exe.sig", "firefox.exe", "firefox.exe.sig", "plugin-container.exe", "plugin-container.exe.sig", "xul.dll", "xul.dll.sig")) {
               $vp = Join-Path $installDir $vmpFile
-              if (-not (Test-Path $vp)) { throw "Missing Widevine VMP file: $vp" }
+              if (-not (Test-Path $vp)) { throw "Missing required icon or Widevine VMP file: $vp" }
             }
-            Write-Host "   OK: Installed at $ondeExe with intact Widevine VMP signatures"
+            Write-Host "   OK: Installed at $ondeExe with onde.ico and intact Widevine VMP signatures"
 
             $desktopLink = Join-Path ([Environment]::GetFolderPath("Desktop")) "Onde.lnk"
             $startMenuLink = Join-Path ([Environment]::GetFolderPath("Programs")) "Onde.lnk"
@@ -107,10 +101,10 @@ jobs:
             if ($dispName -ne "Onde") { throw "Unexpected Uninstall DisplayName: $dispName" }
             Write-Host "   OK: Windows Settings uninstall entry registered ($dispName)"
 
-            Write-Host "2) Verifying PE metadata..."
-            $vi = (Get-Item $ondeExe).VersionInfo
-            Write-Host "   ProductName=$($vi.ProductName) FileDescription=$($vi.FileDescription)"
-            if ($vi.ProductName -ne "Onde") { throw "ProductName is not Onde" }
+            Write-Host "2) Verifying intact Authenticode digital signature on onde.exe..."
+            $sig = Get-AuthenticodeSignature $ondeExe
+            Write-Host "   Authenticode Status=$($sig.Status) Signer=$($sig.SignerCertificate.Subject)"
+            if ($sig.Status -ne "Valid") { throw "onde.exe Authenticode signature is not Valid ($($sig.Status))" }
 
             Write-Host "3) Testing Gecko startup (headless render + AutoConfig CSS/JS boot)..."
             $profileDir = Join-Path $env:TEMP "onde-smoke-profile"
