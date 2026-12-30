@@ -1,7 +1,7 @@
 ; Onde Browser — Installateur Windows (Inno Setup 6)
 
 #ifndef MyAppVersion
-  #define MyAppVersion "0.9.2"
+  #define MyAppVersion "0.9.3"
 #endif
 
 #ifndef SourceDir
@@ -39,7 +39,7 @@ SetupIconFile=..\branding\onde.ico
 WizardStyle=modern
 WizardImageFile=..\branding\wizard-large.bmp
 WizardSmallImageFile=..\branding\wizard-small.bmp
-UninstallDisplayIcon={app}\{#MyAppExeName}
+UninstallDisplayIcon={app}\onde.ico
 UninstallDisplayName={#MyAppName}
 Compression=lzma2/normal
 SolidCompression=yes
@@ -53,14 +53,14 @@ Name: "french"; MessagesFile: "compiler:Languages\French.isl"
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\{#MyAppExeName}"
-Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\{#MyAppExeName}"
+Name: "{autoprograms}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\onde.ico"
+Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; IconFilename: "{app}\onde.ico"
 
 [Registry]
 ; Déclare Onde comme navigateur disponible dans les Paramètres de Windows
 Root: HKCU; Subkey: "Software\Clients\StartMenuInternet\Onde"; ValueType: string; ValueName: ""; ValueData: "Onde"; Flags: uninsdeletekey
 Root: HKCU; Subkey: "Software\Clients\StartMenuInternet\Onde\Capabilities"; ValueType: string; ValueName: "ApplicationDescription"; ValueData: "Onde — Navigateur web rapide et épuré"
-Root: HKCU; Subkey: "Software\Clients\StartMenuInternet\Onde\Capabilities"; ValueType: string; ValueName: "ApplicationIcon"; ValueData: "{app}\{#MyAppExeName},0"
+Root: HKCU; Subkey: "Software\Clients\StartMenuInternet\Onde\Capabilities"; ValueType: string; ValueName: "ApplicationIcon"; ValueData: "{app}\onde.ico,0"
 Root: HKCU; Subkey: "Software\Clients\StartMenuInternet\Onde\Capabilities"; ValueType: string; ValueName: "ApplicationName"; ValueData: "Onde"
 Root: HKCU; Subkey: "Software\Clients\StartMenuInternet\Onde\Capabilities\FileAssociations"; ValueType: string; ValueName: ".htm"; ValueData: "OndeHTML"
 Root: HKCU; Subkey: "Software\Clients\StartMenuInternet\Onde\Capabilities\FileAssociations"; ValueType: string; ValueName: ".html"; ValueData: "OndeHTML"
@@ -68,14 +68,14 @@ Root: HKCU; Subkey: "Software\Clients\StartMenuInternet\Onde\Capabilities\FileAs
 Root: HKCU; Subkey: "Software\Clients\StartMenuInternet\Onde\Capabilities\Startmenu"; ValueType: string; ValueName: "StartMenuInternet"; ValueData: "Onde"
 Root: HKCU; Subkey: "Software\Clients\StartMenuInternet\Onde\Capabilities\URLAssociations"; ValueType: string; ValueName: "http"; ValueData: "OndeURL"
 Root: HKCU; Subkey: "Software\Clients\StartMenuInternet\Onde\Capabilities\URLAssociations"; ValueType: string; ValueName: "https"; ValueData: "OndeURL"
-Root: HKCU; Subkey: "Software\Clients\StartMenuInternet\Onde\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\{#MyAppExeName},0"
+Root: HKCU; Subkey: "Software\Clients\StartMenuInternet\Onde\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\onde.ico,0"
 Root: HKCU; Subkey: "Software\Clients\StartMenuInternet\Onde\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#MyAppExeName}"""
 Root: HKCU; Subkey: "Software\RegisteredApplications"; ValueType: string; ValueName: "Onde"; ValueData: "Software\Clients\StartMenuInternet\Onde\Capabilities"; Flags: uninsdeletevalue
 Root: HKCU; Subkey: "Software\Classes\OndeHTML"; ValueType: string; ValueName: ""; ValueData: "Document HTML Onde"; Flags: uninsdeletekey
-Root: HKCU; Subkey: "Software\Classes\OndeHTML\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\{#MyAppExeName},0"
+Root: HKCU; Subkey: "Software\Classes\OndeHTML\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\onde.ico,0"
 Root: HKCU; Subkey: "Software\Classes\OndeHTML\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#MyAppExeName}"" -url ""%1"""
 Root: HKCU; Subkey: "Software\Classes\OndeURL"; ValueType: string; ValueName: ""; ValueData: "Lien Onde"; Flags: uninsdeletekey
-Root: HKCU; Subkey: "Software\Classes\OndeURL\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\{#MyAppExeName},0"
+Root: HKCU; Subkey: "Software\Classes\OndeURL\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\onde.ico,0"
 Root: HKCU; Subkey: "Software\Classes\OndeURL\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#MyAppExeName}"" -url ""%1"""
 
 [Run]
