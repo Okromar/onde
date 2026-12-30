@@ -656,6 +656,117 @@
         </div>
       </section>
 
+      <!-- 3b. Écran partagé façon Bureau & Recherche rapide -->
+      <section class="card">
+        <h2>Écran partagé &amp; Recherche rapide</h2>
+
+        <div class="row">
+          <div class="row-info">
+            Disposition par défaut de l'écran partagé
+            <small>Les bordures entre zones restent librement redimensionnables à la souris</small>
+          </div>
+          <div class="seg-group" id="seg-split-preset">
+            <button type="button" class="seg-btn" data-val="2-cols">2 côte à côte</button>
+            <button type="button" class="seg-btn" data-val="2-rows">2 haut/bas</button>
+            <button type="button" class="seg-btn" data-val="2-focus">68 | 32</button>
+            <button type="button" class="seg-btn" data-val="3-cols">3 colonnes</button>
+            <button type="button" class="seg-btn" data-val="3-main-left">Bureau 1+2</button>
+            <button type="button" class="seg-btn" data-val="4-grid">Grille 4 (2×2)</button>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="row-info">Ouvrir le sélecteur visuel d'écran partagé</div>
+          <button type="button" id="btn-test-split" class="btn">Choisir une disposition…</button>
+        </div>
+
+        <div class="row">
+          <div class="row-info">
+            Comportement d'ouverture de la recherche
+            <small>Évite d'ouvrir un nouvel onglet à chaque recherche rapide (Ctrl+K / Ctrl+L)</small>
+          </div>
+          <div class="seg-group" id="seg-palette-mode">
+            <button type="button" class="seg-btn" data-val="smart">Intelligent</button>
+            <button type="button" class="seg-btn" data-val="current">Toujours onglet actuel</button>
+            <button type="button" class="seg-btn" data-val="newtab">Nouvel onglet (Ctrl+T)</button>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="row-info">
+            Sites épinglés sous le champ de recherche
+            <small>Affiche vos onglets épinglés et raccourcis directement dans la palette</small>
+          </div>
+          <button type="button" id="sw-palette-pinned" class="onde-switch" role="switch" aria-checked="true"></button>
+        </div>
+
+        <div class="row">
+          <div class="row-info">
+            Ouvrir la palette rapide au clic sur la barre d'adresse
+            <small>Remplace la saisie classique par la fenêtre flottante Onde</small>
+          </div>
+          <button type="button" id="sw-urlbar-palette" class="onde-switch" role="switch" aria-checked="false"></button>
+        </div>
+      </section>
+
+      <!-- 3c. Mini-lecteur média & Contenu protégé DRM (Widevine) -->
+      <section class="card">
+        <h2>Lecteur média &amp; Contenu protégé (DRM)</h2>
+
+        <div class="row">
+          <div class="row-info">
+            Mini-lecteur média dans la barre latérale
+            <small>S'affiche automatiquement dès qu'un onglet lit de la musique ou une vidéo</small>
+          </div>
+          <button type="button" id="sw-media-bar" class="onde-switch" role="switch" aria-checked="true"></button>
+        </div>
+
+        <div class="row">
+          <div class="row-info">
+            Affichage du titre et de l'artiste
+            <small>Complet affiche le titre, la chaîne/artiste et la pochette ; Compact garde uniquement les contrôles</small>
+          </div>
+          <div class="seg-group" id="seg-media-style">
+            <button type="button" class="seg-btn" data-val="full">Complet (titre &amp; artiste)</button>
+            <button type="button" class="seg-btn" data-val="compact">Compact (contrôles seuls)</button>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="row-info">Position dans la barre latérale</div>
+          <div class="seg-group" id="seg-media-pos">
+            <button type="button" class="seg-btn" data-val="bottom">En bas (au-dessus des espaces)</button>
+            <button type="button" class="seg-btn" data-val="top">En haut</button>
+          </div>
+        </div>
+
+        <div class="row">
+          <div class="row-info">Notes de musique flottantes animées</div>
+          <button type="button" id="sw-media-notes" class="onde-switch" role="switch" aria-checked="true"></button>
+        </div>
+
+        <div class="row">
+          <div class="row-info">Masquer le lecteur dès que le média est en pause</div>
+          <button type="button" id="sw-media-autohide" class="onde-switch" role="switch" aria-checked="false"></button>
+        </div>
+
+        <div class="row">
+          <div class="row-info">
+            Lire les contenus protégés par DRM (Widevine)
+            <small>Requis pour Netflix, Spotify Web, Prime Video, Disney+, Canal+ et Crunchyroll</small>
+          </div>
+          <button type="button" id="sw-drm-eme" class="onde-switch" role="switch" aria-checked="true"></button>
+        </div>
+
+        <div class="row">
+          <div class="row-info">
+            État du module Widevine CDM &amp; signatures VMP
+            <small id="drm-status-text">Vérification en cours…</small>
+          </div>
+          <button type="button" id="btn-check-drm" class="btn">Vérifier / Réparer Widevine</button>
+        </div>
+      </section>
+
       <!-- 4. Page d'accueil (Point 8) -->
       <section class="card">
         <h2>Page d'accueil « L'eau et l'onde »</h2>

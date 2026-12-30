@@ -28,6 +28,22 @@ function appendUiLog(line) {
   } catch {}
 }
 
+let widevineChecked = false;
+
+function ensureWidevineCdmInstalled() {
+  if (widevineChecked) return;
+  widevineChecked = true;
+  try {
+    const env = Cc["@mozilla.org/process/environment;1"].getService(Ci.nsIEnvironment);
+    if (env.get("ONDE_UI_LOG")) return; // skip network fetch during headless CI smoke test
+    if (!Services.prefs.getBoolPref("media.eme.enabled", true)) return;
+    const ver = Services.prefs.getStringPref("media.gmp-widevinecdm.version", "");
+    if (ver) return;
+    const { GMPInstallManager } = ChromeUtils.importESModule("resource://gre/modules/GMPInstallManager.sys.mjs");
+    new GMPInstallManager().simpleCheckAndInstall().catch(() => {});
+  } catch {}
+}
+
 function injectIntoBrowserWindow(win) {
   if (!win || win.__ondeBootInjected) return;
   win.__ondeBootInjected = true;
@@ -40,6 +56,7 @@ function injectIntoBrowserWindow(win) {
       console.error("[Onde Boot] Failed loading", uri, err);
     }
   }
+  ensureWidevineCdmInstalled();
 }
 
 const windowObserver = {

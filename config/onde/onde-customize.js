@@ -41,9 +41,21 @@
     // Performances
     tabSleepEnabled: false,
     tabSleepMinutes: 30,
+    // Mini-lecteur média en barre latérale (v0.9.2)
+    mediaBarEnabled: true,
+    mediaBarPosition: "bottom", // "bottom" (au-dessus des espaces) | "top" (sous les épinglés)
+    mediaBarStyle: "full",      // "full" (titre + artiste + contrôles) | "compact" (contrôles seuls)
+    mediaBarNotes: true,        // notes de musique animées au-dessus de l'icône
+    mediaBarAutoHidePaused: false,
+    // Écran partagé façon Bureau & Recherche rapide (v0.9.2)
+    defaultSplitPreset: "2-cols", // "2-cols" | "2-rows" | "2-focus" | "3-cols" | "3-main-left" | "4-grid"
+    paletteOpenMode: "smart",     // "smart" (onglet actuel par défaut / réutilise nouvel onglet vide) | "current" (toujours onglet actuel) | "newtab"
+    paletteShowPinned: true,      // affiche les sites épinglés sous le champ de recherche
+    urlbarOpensPalette: false,    // optionnel : clic barre d'adresse ouvre la palette rapide
   };
 
   const DEFAULT_SHORTCUTS = {
+    paletteQuick: "Ctrl+K",
     paletteNewTab: "Ctrl+T",
     paletteAddress: "Ctrl+L",
     library: "Ctrl+H",
@@ -119,6 +131,11 @@
     root.setAttribute("onde-tab-style", config.tabStyle || "pebble");
     root.setAttribute("onde-urlbar-style", config.urlbarStyle || "pill");
     root.setAttribute("onde-chrome-gradient", config.chromeGradient ? "true" : "false");
+    root.setAttribute("onde-media-enabled", config.mediaBarEnabled !== false ? "true" : "false");
+    root.setAttribute("onde-media-pos", config.mediaBarPosition || "bottom");
+    root.setAttribute("onde-media-style", config.mediaBarStyle || "full");
+    root.setAttribute("onde-media-notes", config.mediaBarNotes !== false ? "true" : "false");
+    root.setAttribute("onde-media-autohide", config.mediaBarAutoHidePaused ? "true" : "false");
 
     const noAnim = config.animations === false || config.animSpeed === "off";
     root.setAttribute("onde-no-anim", noAnim ? "true" : "false");
@@ -143,6 +160,10 @@
       root.style.setProperty("--space-c", String(cScale));
     } else if (win.OndeUI && win.OndeUI.reapplyWorkspaceHue) {
       win.OndeUI.reapplyWorkspaceHue();
+    }
+
+    if (win.OndeUI && win.OndeUI.refreshMediaBar) {
+      win.OndeUI.refreshMediaBar();
     }
 
     try {

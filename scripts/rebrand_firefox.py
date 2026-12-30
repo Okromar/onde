@@ -40,16 +40,23 @@ def rename_executable(app_dir: Path) -> Path:
     ff_exe = app_dir / "firefox.exe"
     onde_exe = app_dir / "onde.exe"
     if ff_exe.exists():
-        ff_exe.rename(onde_exe)
-        print("[rebrand] Renamed firefox.exe -> onde.exe")
+        # Copy (do NOT delete) firefox.exe -> onde.exe:
+        # Widevine CDM's VMP check in GMPChild::MakeCDMHostVerificationPaths verifies
+        # untouched firefox.exe + firefox.exe.sig, plugin-container.exe.sig, and xul.dll.sig.
+        shutil.copy2(ff_exe, onde_exe)
+        print("[rebrand] Copied firefox.exe -> onde.exe (preserved intact firefox.exe for Widevine VMP)")
     elif not onde_exe.exists():
         raise FileNotFoundError(f"Neither firefox.exe nor onde.exe found in {app_dir}")
+
+    for sig_name in ("firefox.exe.sig", "plugin-container.exe.sig", "xul.dll.sig"):
+        sig_p = app_dir / sig_name
+        print(f"[rebrand] Widevine VMP signature {sig_name}: {'OK' if sig_p.exists() else 'MISSING'}")
 
     ff_manifest = app_dir / "firefox.VisualElementsManifest.xml"
     onde_manifest = app_dir / "onde.VisualElementsManifest.xml"
     if ff_manifest.exists():
-        ff_manifest.rename(onde_manifest)
-        print("[rebrand] Renamed firefox.VisualElementsManifest.xml -> onde.VisualElementsManifest.xml")
+        shutil.copy2(ff_manifest, onde_manifest)
+        print("[rebrand] Copied firefox.VisualElementsManifest.xml -> onde.VisualElementsManifest.xml")
 
     return onde_exe
 

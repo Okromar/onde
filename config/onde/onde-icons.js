@@ -193,6 +193,43 @@
     close: [
       ["path", { d: "M4.2 4.2l7.6 7.6M11.8 4.2l-7.6 7.6" }],
     ],
+    play: [
+      ["path", { d: "M5 3.6l7.4 4.4L5 12.4V3.6z" }],
+    ],
+    pause: [
+      ["path", { d: "M5.5 3.8v8.4M10.5 3.8v8.4" }],
+    ],
+    prevTrack: [
+      ["path", { d: "M3.8 4v8" }],
+      ["path", { d: "M12.2 4.2L6.2 8l6 3.8V4.2z" }],
+    ],
+    nextTrack: [
+      ["path", { d: "M12.2 4v8" }],
+      ["path", { d: "M3.8 4.2L9.8 8l-6 3.8V4.2z" }],
+    ],
+    volume: [
+      ["path", { d: "M2.8 6.3h2.3l3.1-2.6v8.6L5.1 9.7H2.8V6.3z" }],
+      ["path", { d: "M10.6 5.8a3.2 3.2 0 0 1 0 4.4M12.5 4.2a5.5 5.5 0 0 1 0 7.6" }],
+    ],
+    volumeMuted: [
+      ["path", { d: "M2.8 6.3h2.3l3.1-2.6v8.6L5.1 9.7H2.8V6.3z" }],
+      ["path", { d: "M10.6 6.2l3.2 3.6M13.8 6.2l-3.2 3.6" }],
+    ],
+    musicNote: [
+      ["path", { d: "M6.5 11.8V4.2l6-1.4v7.4" }],
+      ["circle", { cx: "4.8", cy: "11.8", r: "1.7" }],
+      ["circle", { cx: "10.8", cy: "10.2", r: "1.7" }],
+    ],
+    pip: [
+      ["rect", { x: "2.2", y: "3", width: "11.6", height: "10", rx: "2" }],
+      ["rect", { x: "7.8", y: "7.6", width: "4.6", height: "3.8", rx: "1" }],
+    ],
+    splitGrid: [
+      ["rect", { x: "2.4", y: "2.6", width: "4.8", height: "4.6", rx: "1.2" }],
+      ["rect", { x: "8.8", y: "2.6", width: "4.8", height: "4.6", rx: "1.2" }],
+      ["rect", { x: "2.4", y: "8.8", width: "4.8", height: "4.6", rx: "1.2" }],
+      ["rect", { x: "8.8", y: "8.8", width: "4.8", height: "4.6", rx: "1.2" }],
+    ],
   };
 
   function createSvg(doc, name, size = 16) {

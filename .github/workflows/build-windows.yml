@@ -8,9 +8,9 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version d'Onde (ex: 0.9.1)"
+        description: "Version d'Onde (ex: 0.9.2)"
         required: false
-        default: "0.9.1"
+        default: "0.9.2"
 
 permissions:
   contents: write
@@ -20,7 +20,7 @@ jobs:
   build-windows:
     runs-on: windows-latest
     env:
-      ONDE_VERSION: ${{ github.event.inputs.version || '0.9.1' }}
+      ONDE_VERSION: ${{ github.event.inputs.version || '0.9.2' }}
       PYTHONUTF8: "1"
 
     steps:
@@ -89,7 +89,11 @@ jobs:
             $installDir = Join-Path $env:LOCALAPPDATA "Programs\Onde"
             $ondeExe = Join-Path $installDir "onde.exe"
             if (-not (Test-Path $ondeExe)) { throw "onde.exe not found at $ondeExe" }
-            Write-Host "   OK: Installed at $ondeExe"
+            foreach ($vmpFile in @("firefox.exe", "firefox.exe.sig", "plugin-container.exe", "plugin-container.exe.sig", "xul.dll", "xul.dll.sig")) {
+              $vp = Join-Path $installDir $vmpFile
+              if (-not (Test-Path $vp)) { throw "Missing Widevine VMP file: $vp" }
+            }
+            Write-Host "   OK: Installed at $ondeExe with intact Widevine VMP signatures"
 
             $desktopLink = Join-Path ([Environment]::GetFolderPath("Desktop")) "Onde.lnk"
             $startMenuLink = Join-Path ([Environment]::GetFolderPath("Programs")) "Onde.lnk"
